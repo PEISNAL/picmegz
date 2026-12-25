@@ -153,6 +153,7 @@ export function App() {
     updateActiveMagazine((mag) => {
       const updatedPages = mag.pages.map((p, idx) => (idx === safePageIndex ? updater(p) : p));
       // Keep Front Cover & Back Cover background styling strictly synchronized
+      // and automatically sync magazine.title with the primary text on the cover
       const edited = updatedPages[safePageIndex];
       if (edited?.kind === 'cover' || edited?.kind === 'back-cover') {
         const syncedStyle = {
@@ -164,8 +165,18 @@ export function App() {
           paperTexture: edited.paperTexture,
           paperGrainIntensity: edited.paperGrainIntensity,
         };
+        let nextTitle = mag.title;
+        if (edited.kind === 'cover') {
+          const textEls = edited.elements
+            .filter((e): e is TextElement => e.type === 'text' && e.content.trim().length > 0)
+            .sort((a, b) => b.fontSize - a.fontSize);
+          if (textEls[0]) {
+            nextTitle = textEls[0].content.trim();
+          }
+        }
         return {
           ...mag,
+          title: nextTitle,
           pages: updatedPages.map((p) =>
             p.kind === 'cover' || p.kind === 'back-cover' ? { ...p, ...syncedStyle } : p
           ),
