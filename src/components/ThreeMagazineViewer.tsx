@@ -255,7 +255,7 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -389,12 +389,12 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       const coverBg = magazine.pages[0]?.backgroundColor || '#111113';
 
       if (isSinglePageMode) {
-        // Mobile Single-Page E-Book Mode: every page gets its own leaf front
+        // Mobile Single-Page E-Book Mode: 2.0x Retina CanvasTexture + LinearFilter (no blurry mipmap drop) for razor-sharp Chinese text
         const renderTasks = magazine.pages.map((page, idx) => {
           const isCoverOrBack = page.kind === 'cover' || page.kind === 'back-cover';
           return renderPageToCanvas(page, {
             aspectRatio: magazine.aspectRatio,
-            scale: 1.2,
+            scale: 2.0,
             pageNumber: idx + 1,
             spineSide: isCoverOrBack ? 'none' : 'left',
             includePaperTexture: page.paperTexture,
@@ -410,7 +410,10 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
 
           const tex = new THREE.CanvasTexture(canvas);
           tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          tex.generateMipmaps = false;
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
           tex.needsUpdate = true;
           createdTextures.push(tex);
 
@@ -453,7 +456,7 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
         const isCoverOrBack = page.kind === 'cover' || page.kind === 'back-cover';
         return renderPageToCanvas(page, {
           aspectRatio: magazine.aspectRatio,
-          scale: 1.15,
+          scale: 1.65,
           pageNumber: slotIdx + 1,
           spineSide: isCoverOrBack ? 'none' : isFront ? 'left' : 'right',
           includePaperTexture: page.paperTexture,
@@ -479,7 +482,10 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        tex.generateMipmaps = false;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
         tex.needsUpdate = true;
         createdTextures.push(tex);
 
