@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, ImagePlus, PenTool, Plus, SlidersHorizontal, Trash2, Type, X } from 'lucide-react';
+import { Copy, ImagePlus, PenTool, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
 import {
   CoverPalette,
   HandwritingElement,
@@ -679,6 +679,8 @@ export function App() {
                   selectedId={selectedElementId}
                   onSelect={setSelectedElementId}
                   onUpdateElement={handleUpdateElement}
+                  onDeleteElement={handleDeleteElement}
+                  onDuplicateElement={handleDuplicateElement}
                   onUploadPhotoForSlot={handleReplaceElementImage}
                   onDropFiles={handleAddPhotoFiles}
                 />
@@ -729,16 +731,11 @@ export function App() {
                     className="relative w-full h-[64%] rounded-t-3xl bg-white overflow-hidden shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <button
-                      onClick={() => setMobileInspectorOpen(false)}
-                      className="absolute top-3 right-4 z-20 p-1.5 rounded-full bg-black/[0.06] text-[#1D1D1F]"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
                     <InspectorPanel
                       className="!w-full !border-l-0"
                       page={currentPage}
                       selectedElement={selectedElement}
+                      onClose={() => setMobileInspectorOpen(false)}
                       onUpdatePage={(patch) => updateCurrentPage((p) => ({ ...p, ...patch }))}
                       onUploadCoverBgImage={handleUploadCoverBgImage}
                       onApplyCoverPalette={handleApplyCoverPalette}
@@ -882,6 +879,8 @@ export function App() {
                   selectedId={selectedElementId}
                   onSelect={setSelectedElementId}
                   onUpdateElement={handleUpdateElement}
+                  onDeleteElement={handleDeleteElement}
+                  onDuplicateElement={handleDuplicateElement}
                   onUploadPhotoForSlot={handleReplaceElementImage}
                   onDropFiles={handleAddPhotoFiles}
                 />

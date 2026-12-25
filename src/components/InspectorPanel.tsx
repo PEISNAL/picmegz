@@ -15,6 +15,7 @@ import {
   Trash2,
   Type,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   CoverPalette,
@@ -39,6 +40,7 @@ interface InspectorPanelProps {
   page: MagazinePage;
   selectedElement: PageElement | null;
   className?: string;
+  onClose?: () => void;
   onUpdatePage: (patch: Partial<MagazinePage>) => void;
   onUploadCoverBgImage: (file: File) => void;
   onApplyCoverPalette: (palette: CoverPalette) => void;
@@ -149,6 +151,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   page,
   selectedElement,
   className = '',
+  onClose,
   onUpdatePage,
   onUploadCoverBgImage,
   onApplyCoverPalette,
@@ -226,29 +229,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           )}
         </div>
 
-        {selectedElement && (
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => {
-                haptic('light');
-                onDuplicateElement(selectedElement.id);
-              }}
-              className="tactile-pill p-1.5 rounded-full bg-white border border-black/[0.06] text-[#6E6E73] hover:text-[#1D1D1F]"
-              title="复制"
-            >
-              <Copy className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => {
-                haptic('medium');
-                onDeleteElement(selectedElement.id);
-              }}
-              className="tactile-pill p-1.5 rounded-full bg-white border border-black/[0.06] text-[#FF3B30] hover:bg-[#FF3B30]/10"
-              title="删除"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('tick');
+              onClose();
+            }}
+            className="tactile-pill w-8 h-8 rounded-full bg-black/[0.05] hover:bg-black/[0.09] flex items-center justify-center text-[#1D1D1F] shrink-0"
+            title="关闭"
+          >
+            <X className="w-4 h-4" />
+          </button>
         )}
       </div>
 
@@ -700,6 +692,33 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               >
                 <ArrowDown className="w-3.5 h-3.5" />
                 下移
+              </button>
+            </div>
+
+            {/* Dedicated Element Duplicate / Delete Bar (zero overlap with drawer close button) */}
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  onDuplicateElement(selectedElement.id);
+                }}
+                className="tactile-card flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl border border-black/[0.08] bg-white text-[13px] font-medium text-[#1D1D1F]"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                复制
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('medium');
+                  onDeleteElement(selectedElement.id);
+                  onClose?.();
+                }}
+                className="tactile-card flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#FF3B30]/20 bg-[#FF3B30]/[0.08] hover:bg-[#FF3B30] text-[13px] font-medium text-[#FF3B30] hover:text-white"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                删除
               </button>
             </div>
           </section>

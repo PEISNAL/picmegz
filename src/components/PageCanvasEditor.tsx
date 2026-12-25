@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, RotateCw } from 'lucide-react';
+import { Copy, ImagePlus, RotateCw, Trash2 } from 'lucide-react';
+import { haptic } from '../utils/haptics';
 import {
   AspectRatio,
   HandwritingElement,
@@ -18,6 +19,8 @@ interface PageCanvasEditorProps {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onUpdateElement: (id: string, patch: Partial<PageElement>) => void;
+  onDeleteElement?: (id: string) => void;
+  onDuplicateElement?: (id: string) => void;
   onUploadPhotoForSlot: (slotId: string, file: File) => void;
   onDropFiles: (files: FileList) => void;
 }
@@ -85,6 +88,8 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
   selectedId,
   onSelect,
   onUpdateElement,
+  onDeleteElement,
+  onDuplicateElement,
   onUploadPhotoForSlot,
   onDropFiles,
 }) => {
@@ -663,20 +668,61 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                 <div className="pointer-events-none absolute inset-0 border border-transparent group-hover:border-[#0071E3]/45 transition-colors" />
               )}
 
-              {/* Selection Ring + Resize & Rotate Handles */}
+              {/* Selection Ring + Floating Quick-Action Bar (Rotate / Duplicate / Delete) + Resize Handles */}
               {isSelected && !isEditing && (
                 <>
                   <div className="pointer-events-none absolute inset-0 ring-1.5 ring-[#0071E3]" />
 
-                  {/* Rotate handle */}
-                  <button
-                    type="button"
-                    onPointerDown={(e) => startRotate(e, el)}
-                    className="absolute -top-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-white border border-[#0071E3] text-[#0071E3] shadow-sm flex items-center justify-center hover:scale-110 transition cursor-grab"
-                    title="拖动旋转"
+                  {/* Floating Quick-Action Pill — auto-flips below when element is near top edge */}
+                  <div
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className={`absolute left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur-xl border border-black/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.14)] whitespace-nowrap ${
+                      el.y < 12 ? '-bottom-11' : '-top-11'
+                    }`}
                   >
-                    <RotateCw className="w-2.5 h-2.5" />
-                  </button>
+                    <button
+                      type="button"
+                      onPointerDown={(e) => startRotate(e, el)}
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition cursor-grab"
+                      title="拖动旋转"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" />
+                    </button>
+
+                    {onDuplicateElement && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          haptic('light');
+                          onDuplicateElement(el.id);
+                        }}
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition"
+                        title="复制"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {onDeleteElement && (
+                      <>
+                        <div className="w-px h-3.5 bg-black/10 mx-0.5" />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            haptic('medium');
+                            onDeleteElement(el.id);
+                          }}
+                          className="flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#FF3B30]/10 hover:bg-[#FF3B30] text-[#FF3B30] hover:text-white text-[12px] font-medium active:scale-95 transition"
+                          title="删除"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>删除</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
 
                   {/* 4 Corner Handles */}
                   {(['nw', 'ne', 'sw', 'se'] as const).map((h) => {
