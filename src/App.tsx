@@ -637,20 +637,21 @@ export function App() {
             /* ================= MOBILE STUDIO EDITOR LAYOUT ================= */
             <>
               {/* Horizontal Page Strip */}
-              <div className="shrink-0 px-3 py-2 bg-white/80 backdrop-blur-xl border-b border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <div className="shrink-0 px-3.5 py-2.5 bg-white/85 backdrop-blur-xl border-b border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
                 {activeMagazine.pages.map((p, idx) => {
                   const active = idx === safePageIndex;
                   return (
                     <button
                       key={p.id}
                       onClick={() => {
+                        haptic('tick');
                         setCurrentPageIndex(idx);
                         setSelectedElementId(null);
                       }}
-                      className={`px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 transition ${
+                      className={`px-4 py-2 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition ${
                         active
                           ? 'bg-[#1D1D1F] text-white shadow-xs'
-                          : 'bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F]'
+                          : 'bg-black/[0.05] text-[#6E6E73] hover:text-[#1D1D1F]'
                       }`}
                     >
                       {p.kind === 'cover'
@@ -662,10 +663,13 @@ export function App() {
                   );
                 })}
                 <button
-                  onClick={handleAddPage}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-dashed border-black/20 text-[12px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0 hover:bg-black/[0.04] transition"
+                  onClick={() => {
+                    haptic('light');
+                    handleAddPage();
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-dashed border-black/25 text-[13.5px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0 hover:bg-black/[0.04] transition"
                 >
-                  <Plus className="w-3 h-3" />
+                  <Plus className="w-4 h-4 stroke-[2.2]" />
                   加页
                 </button>
               </div>
@@ -687,16 +691,16 @@ export function App() {
               </main>
 
               {/* Mobile Bottom Action Bar */}
-              <div className="shrink-0 px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] bg-white/90 backdrop-blur-2xl border-t border-black/[0.06] flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+              <div className="shrink-0 px-3.5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-white/92 backdrop-blur-2xl border-t border-black/[0.06] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => {
                       haptic('tick');
                       photoInputRef.current?.click();
                     }}
-                    className="tactile-pill flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white border border-black/[0.07] text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0"
+                    className="tactile-pill flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-white border border-black/[0.08] text-[14px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0"
                   >
-                    <ImagePlus className="w-3.5 h-3.5" />
+                    <ImagePlus className="w-[18px] h-[18px] stroke-[2.15] shrink-0" />
                     照片
                   </button>
                   <button
@@ -704,9 +708,9 @@ export function App() {
                       haptic('tick');
                       handleAddText();
                     }}
-                    className="tactile-pill flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white border border-black/[0.07] text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0"
+                    className="tactile-pill flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-white border border-black/[0.08] text-[14px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0"
                   >
-                    <Type className="w-3.5 h-3.5" />
+                    <Type className="w-[18px] h-[18px] stroke-[2.15] shrink-0" />
                     文字
                   </button>
                   <button
@@ -714,9 +718,9 @@ export function App() {
                       haptic('tick');
                       handwritingInputRef.current?.click();
                     }}
-                    className="tactile-pill flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white border border-black/[0.07] text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0"
+                    className="tactile-pill flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-white border border-black/[0.08] text-[14px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0"
                   >
-                    <PenTool className="w-3.5 h-3.5" />
+                    <PenTool className="w-[18px] h-[18px] stroke-[2.15] shrink-0" />
                     手写
                   </button>
                 </div>
@@ -726,21 +730,21 @@ export function App() {
                     haptic('light');
                     setMobileInspectorOpen(true);
                   }}
-                  className="tactile-dark-btn flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1D1D1F] text-white text-[13px] font-medium whitespace-nowrap shrink-0"
+                  className="tactile-dark-btn flex items-center gap-1.5 h-11 px-4 rounded-full bg-[#1D1D1F] text-white text-[14px] font-semibold whitespace-nowrap shrink-0"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <SlidersHorizontal className="w-[18px] h-[18px] stroke-[2.15] shrink-0" />
                   样式
                 </button>
               </div>
 
-              {/* Mobile Slide-up Inspector Sheet (unblurred backdrop so page stays visible above) */}
+              {/* Mobile Slide-up Inspector Sheet (roomy 72% with pinned live text preview) */}
               {mobileInspectorOpen && (
                 <div
-                  className="absolute inset-0 z-50 bg-black/[0.12] flex flex-col justify-end"
+                  className="absolute inset-0 z-50 bg-black/25 backdrop-blur-xs flex flex-col justify-end"
                   onClick={() => setMobileInspectorOpen(false)}
                 >
                   <div
-                    className="relative w-full h-[56%] rounded-t-3xl bg-white overflow-hidden shadow-[0_-12px_40px_rgba(0,0,0,0.16)]"
+                    className="relative w-full h-[72%] rounded-t-3xl bg-white overflow-hidden shadow-[0_-16px_48px_rgba(0,0,0,0.2)]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InspectorPanel

@@ -39,12 +39,12 @@ export const DeviceModeToggle: React.FC<DeviceModeToggleProps> = ({
             haptic('tick');
             onChange('desktop');
           }}
-          className={`group relative z-10 flex items-center justify-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors duration-250 active:scale-[0.95] ${
+          className={`group relative z-10 flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors duration-250 active:scale-[0.95] ${
             !isMobile ? 'text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
           }`}
           title="电脑端视图"
         >
-          <Monitor className="w-3.5 h-3.5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110" />
+          <Monitor className="w-4 h-4 stroke-[2.1] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110" />
           <span>电脑</span>
         </button>
 
@@ -54,12 +54,12 @@ export const DeviceModeToggle: React.FC<DeviceModeToggleProps> = ({
             haptic('tick');
             onChange('mobile');
           }}
-          className={`group relative z-10 flex items-center justify-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors duration-250 active:scale-[0.95] ${
+          className={`group relative z-10 flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors duration-250 active:scale-[0.95] ${
             isMobile ? 'text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
           }`}
           title="移动版视图"
         >
-          <Smartphone className="w-3.5 h-3.5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:-rotate-6" />
+          <Smartphone className="w-4 h-4 stroke-[2.1] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:-rotate-6" />
           <span>移动</span>
         </button>
       </div>

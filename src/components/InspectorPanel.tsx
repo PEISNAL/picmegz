@@ -244,6 +244,36 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         )}
       </div>
 
+      {/* Pinned Live WYSIWYG Text Preview Box (stays fixed while scrolling font/size/color controls below) */}
+      {selectedElement?.type === 'text' && (
+        <div className="shrink-0 px-5 pt-3.5 pb-3.5 border-b border-black/[0.06] bg-[#FAFAFC]">
+          <div
+            className="relative rounded-2xl border border-black/[0.1] shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] overflow-hidden transition-colors duration-200"
+            style={{ backgroundColor: page.backgroundColor }}
+          >
+            <textarea
+              rows={3}
+              value={selectedElement.content}
+              onChange={(e) => onUpdateElement(selectedElement.id, { content: e.target.value })}
+              className="w-full min-h-[88px] max-h-[144px] bg-transparent px-3.5 py-2.5 focus:outline-none resize-none overflow-y-auto"
+              style={{
+                fontFamily: selectedElement.fontFamily,
+                fontSize: `${Math.max(14, Math.min(44, Math.round(selectedElement.fontSize * 0.56)))}px`,
+                fontWeight: selectedElement.fontWeight,
+                fontStyle: selectedElement.fontStyle,
+                color: selectedElement.color,
+                textAlign: selectedElement.textAlign,
+                lineHeight: selectedElement.lineHeight,
+                letterSpacing: `${selectedElement.letterSpacing}em`,
+                writingMode:
+                  selectedElement.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
+              }}
+              placeholder="输入文字..."
+            />
+          </div>
+        </div>
+      )}
+
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
         {/* ================= PAGE / COVER INSPECTOR ================= */}
@@ -633,7 +663,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         {selectedElement?.type === 'text' && (
           <TextInspector
             el={selectedElement}
-            pageBg={page.backgroundColor}
             onChange={(patch) => onUpdateElement(selectedElement.id, patch)}
           />
         )}
@@ -818,38 +847,10 @@ const PhotoInspector: React.FC<{
 
 const TextInspector: React.FC<{
   el: TextElement;
-  pageBg: string;
   onChange: (patch: Partial<TextElement>) => void;
-}> = ({ el, pageBg, onChange }) => {
-  // Proportional live font size inside the preview/edit box (grows & shrinks visibly as fontSize changes)
-  const previewFontSize = Math.max(13, Math.min(46, Math.round(el.fontSize * 0.56)));
-
+}> = ({ el, onChange }) => {
   return (
     <div className="space-y-4">
-      {/* Live WYSIWYG Editable Text Preview Box (reflects real font, size, color, alignment, line-height & paper bg) */}
-      <div
-        className="relative rounded-2xl border border-black/[0.1] shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] overflow-hidden transition-colors duration-200"
-        style={{ backgroundColor: pageBg }}
-      >
-        <textarea
-          rows={3}
-          value={el.content}
-          onChange={(e) => onChange({ content: e.target.value })}
-          className="w-full min-h-[96px] max-h-[168px] bg-transparent px-3.5 py-3 focus:outline-none resize-none overflow-y-auto"
-          style={{
-            fontFamily: el.fontFamily,
-            fontSize: `${previewFontSize}px`,
-            fontWeight: el.fontWeight,
-            fontStyle: el.fontStyle,
-            color: el.color,
-            textAlign: el.textAlign,
-            lineHeight: el.lineHeight,
-            letterSpacing: `${el.letterSpacing}em`,
-            writingMode: el.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
-          }}
-          placeholder="输入文字..."
-        />
-      </div>
 
       {/* Visual Font Picker — live typeface preview */}
       <div className="space-y-2">

@@ -830,17 +830,17 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                   {/* Floating Quick-Action Pill — auto-flips below when element is near top edge */}
                   <div
                     onPointerDown={(e) => e.stopPropagation()}
-                    className={`absolute left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur-xl border border-black/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.14)] whitespace-nowrap ${
-                      activeGeom.y < 14 ? '-bottom-11' : '-top-11'
+                    className={`absolute left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-2 py-1 rounded-full bg-white/95 backdrop-blur-xl border border-black/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.16)] whitespace-nowrap ${
+                      activeGeom.y < 14 ? '-bottom-12' : '-top-12'
                     }`}
                   >
                     <button
                       type="button"
                       onPointerDown={(e) => startRotate(e, el)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition cursor-grab touch-none"
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition cursor-grab touch-none"
                       title="拖动旋转"
                     >
-                      <RotateCw className="w-3.5 h-3.5" />
+                      <RotateCw className="w-4 h-4 stroke-[2.15]" />
                     </button>
 
                     {onDuplicateElement && (
@@ -851,16 +851,16 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                           haptic('light');
                           onDuplicateElement(el.id);
                         }}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition"
                         title="复制"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-4 h-4 stroke-[2.15]" />
                       </button>
                     )}
 
                     {onDeleteElement && (
                       <>
-                        <div className="w-px h-3.5 bg-black/10 mx-0.5" />
+                        <div className="w-px h-4 bg-black/10 mx-0.5" />
                         <button
                           type="button"
                           onClick={(e) => {
@@ -868,10 +868,10 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                             haptic('medium');
                             onDeleteElement(el.id);
                           }}
-                          className="flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#FF3B30]/10 hover:bg-[#FF3B30] text-[#FF3B30] hover:text-white text-[12px] font-medium active:scale-95 transition"
+                          className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#FF3B30]/12 hover:bg-[#FF3B30] text-[#FF3B30] hover:text-white text-[13px] font-semibold active:scale-95 transition"
                           title="删除"
                         >
-                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                          <Trash2 className="w-4 h-4 stroke-[2.15] shrink-0" />
                           <span>删除</span>
                         </button>
                       </>

@@ -697,17 +697,21 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
 
       {/* Floating Apple-style minimal bottom dock */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/85 backdrop-blur-2xl border border-black/[0.06] shadow-[0_12px_36px_rgba(0,0,0,0.08)] whitespace-nowrap shrink-0 ${
-          deviceMode === 'mobile' ? 'bottom-16' : 'bottom-7'
+        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-white/88 backdrop-blur-2xl border border-black/[0.06] shadow-[0_12px_36px_rgba(0,0,0,0.1)] whitespace-nowrap shrink-0 ${
+          deviceMode === 'mobile' ? 'bottom-[74px] px-3 py-2' : 'bottom-7 px-2.5 py-1.5'
         }`}
       >
         <button
           onClick={goPrev}
           disabled={spreadIndex === 0}
-          className="p-2 rounded-full text-[#1D1D1F] hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none shrink-0 transition"
+          className={`rounded-full text-[#1D1D1F] hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none shrink-0 transition ${
+            deviceMode === 'mobile' ? 'p-2.5' : 'p-2'
+          }`}
           title="上一页"
         >
-          <ChevronLeft className="w-4 h-4 shrink-0" />
+          <ChevronLeft
+            className={`shrink-0 ${deviceMode === 'mobile' ? 'w-5 h-5 stroke-[2.2]' : 'w-4 h-4 stroke-[2]'}`}
+          />
         </button>
 
         <div className="px-2 flex items-center gap-1.5 shrink-0">
@@ -715,10 +719,16 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
             <button
               key={idx}
               onClick={() => setSpreadIndex(idx)}
-              className={`h-1.5 rounded-full shrink-0 transition-all duration-300 ${
+              className={`rounded-full shrink-0 transition-all duration-300 ${
+                deviceMode === 'mobile' ? 'h-2' : 'h-1.5'
+              } ${
                 idx === spreadIndex
-                  ? 'w-5 bg-[#1D1D1F]'
-                  : 'w-1.5 bg-black/15 hover:bg-black/30'
+                  ? deviceMode === 'mobile'
+                    ? 'w-6 bg-[#1D1D1F]'
+                    : 'w-5 bg-[#1D1D1F]'
+                  : deviceMode === 'mobile'
+                    ? 'w-2 bg-black/15 hover:bg-black/30'
+                    : 'w-1.5 bg-black/15 hover:bg-black/30'
               }`}
             />
           ))}
@@ -727,39 +737,57 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
         <button
           onClick={goNext}
           disabled={spreadIndex >= maxStep}
-          className="p-2 rounded-full text-[#1D1D1F] hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none shrink-0 transition"
+          className={`rounded-full text-[#1D1D1F] hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none shrink-0 transition ${
+            deviceMode === 'mobile' ? 'p-2.5' : 'p-2'
+          }`}
           title="下一页"
         >
-          <ChevronRight className="w-4 h-4 shrink-0" />
+          <ChevronRight
+            className={`shrink-0 ${deviceMode === 'mobile' ? 'w-5 h-5 stroke-[2.2]' : 'w-4 h-4 stroke-[2]'}`}
+          />
         </button>
 
         <div className="w-px h-4 bg-black/10 mx-1 shrink-0" />
 
         <button
           onClick={() => setSpreadIndex(0)}
-          className="p-2 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] shrink-0 transition"
+          className={`rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] shrink-0 transition ${
+            deviceMode === 'mobile' ? 'p-2.5' : 'p-2'
+          }`}
           title="合上封面"
         >
-          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+          <RotateCcw
+            className={`shrink-0 ${deviceMode === 'mobile' ? 'w-4 h-4 stroke-[2.2]' : 'w-3.5 h-3.5 stroke-[2]'}`}
+          />
         </button>
 
         <button
           onClick={() => setIsZoomed((z) => !z)}
-          className="p-2 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] shrink-0 transition"
+          className={`rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] shrink-0 transition ${
+            deviceMode === 'mobile' ? 'p-2.5' : 'p-2'
+          }`}
           title={isZoomed ? '缩小' : '放大'}
         >
           {isZoomed ? (
-            <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+            <Minimize2
+              className={`shrink-0 ${deviceMode === 'mobile' ? 'w-4 h-4 stroke-[2.2]' : 'w-3.5 h-3.5 stroke-[2]'}`}
+            />
           ) : (
-            <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+            <Maximize2
+              className={`shrink-0 ${deviceMode === 'mobile' ? 'w-4 h-4 stroke-[2.2]' : 'w-3.5 h-3.5 stroke-[2]'}`}
+            />
           )}
         </button>
 
         <button
           onClick={() => onEditPage(editablePageIdx)}
-          className="ml-0.5 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1D1D1F] text-white text-[12px] font-medium whitespace-nowrap shrink-0 hover:bg-[#333336] transition"
+          className={`ml-0.5 flex items-center gap-1.5 rounded-full bg-[#1D1D1F] text-white font-semibold whitespace-nowrap shrink-0 hover:bg-[#333336] transition ${
+            deviceMode === 'mobile' ? 'px-4 py-2 text-[13.5px]' : 'px-3.5 py-1.5 text-[12px]'
+          }`}
         >
-          <Edit3 className="w-3.5 h-3.5 shrink-0" />
+          <Edit3
+            className={`shrink-0 ${deviceMode === 'mobile' ? 'w-4 h-4 stroke-[2.2]' : 'w-3.5 h-3.5 stroke-[2]'}`}
+          />
           <span>编辑</span>
         </button>
       </div>
