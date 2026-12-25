@@ -908,16 +908,12 @@ export function App() {
         </div>
       </div>
 
-      {/* Bottom-Right Floating Desktop ⇄ Mobile Sliding Switch */}
-      {!libraryOpen && (
+      {/* Bottom-Right Floating Desktop ⇄ Mobile Sliding Switch (3D Preview only) */}
+      {!libraryOpen && viewMode === 'reader3d' && (
         <DeviceModeToggle
           mode={deviceMode}
           onChange={handleManualDeviceChange}
-          className={`fixed z-40 transition-all duration-300 ${
-            !isMobile && viewMode === 'editor'
-              ? 'bottom-5 right-[296px]'
-              : 'bottom-5 right-5'
-          }`}
+          className="fixed bottom-5 right-5 z-40 transition-all duration-300"
         />
       )}
 
