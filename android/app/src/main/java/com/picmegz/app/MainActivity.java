@@ -27,7 +27,7 @@ public class MainActivity extends BridgeActivity {
             controller.setAppearanceLightNavigationBars(true);
         }
 
-        // Automatically adapt padding to each device's status bar, cutout & gesture bar
+        // Automatically adapt padding to each device's status bar, cutout & gesture bar (and consume so WebView never double-pads)
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
@@ -35,7 +35,7 @@ public class MainActivity extends BridgeActivity {
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                 );
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return windowInsets;
+                return WindowInsetsCompat.CONSUMED;
             });
         }
     }

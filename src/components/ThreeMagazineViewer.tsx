@@ -688,6 +688,10 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
 
       bookGroup.position.x += (targetBookX - bookGroup.position.x) * (1 - Math.exp(-6.5 * dt));
 
+      // Lift book slightly in mobile mode so it floats cleanly above the bottom dock with generous breathing room
+      const targetBookY = isSinglePageRef.current ? 0.34 : 0;
+      bookGroup.position.y += (targetBookY - bookGroup.position.y) * (1 - Math.exp(-6.5 * dt));
+
       // Subtle Apple-gallery mouse parallax
       mouseCurrent.x += (mouseTarget.x - mouseCurrent.x) * (1 - Math.exp(-5 * dt));
       mouseCurrent.y += (mouseTarget.y - mouseCurrent.y) * (1 - Math.exp(-5 * dt));
@@ -695,13 +699,13 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       bookGroup.rotation.y = mouseCurrent.x * (isSinglePageRef.current ? 0.05 : 0.095);
       bookGroup.rotation.x = -0.05 - mouseCurrent.y * (isSinglePageRef.current ? 0.03 : 0.055);
 
-      // Camera zoom: in mobile single-page mode, fill the portrait screen generously (~88%)
+      // Camera zoom: in mobile single-page mode, give balanced gallery margins (~78% width) so it never feels cramped
       let baseZ = curSpread === 0 || curSpread === totalLeaves ? 5.65 : 6.75;
       if (isSinglePageRef.current) {
         const vFovRad = (camera.fov * Math.PI) / 180;
         const tanHalfV = Math.tan(vFovRad / 2);
-        const fitH = (pageH * 0.56) / tanHalfV;
-        const fitW = (pageW * 0.54) / (tanHalfV * Math.max(0.35, camera.aspect));
+        const fitH = (pageH * 0.65) / tanHalfV;
+        const fitW = (pageW * 0.63) / (tanHalfV * Math.max(0.35, camera.aspect));
         baseZ = Math.max(fitH, fitW);
       }
       const targetZ = isZoomedRef.current ? baseZ * 0.8 : baseZ;
