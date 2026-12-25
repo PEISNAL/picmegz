@@ -814,8 +814,11 @@ const PhotoInspector: React.FC<{
         {(['cover', 'contain'] as const).map((fit) => (
           <button
             key={fit}
-            onClick={() => onChange({ fit })}
-            className={`py-1.5 rounded-lg text-[12px] font-medium transition ${
+            onClick={() => {
+              haptic('tick');
+              onChange({ fit });
+            }}
+            className={`py-1.5 rounded-lg text-[12px] font-medium whitespace-nowrap transition ${
               el.fit === fit
                 ? 'bg-white text-[#1D1D1F] shadow-xs'
                 : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -832,7 +835,10 @@ const PhotoInspector: React.FC<{
           {frames.map((f) => (
             <button
               key={f.id}
-              onClick={() => onChange({ frame: f.id })}
+              onClick={() => {
+                haptic('tick');
+                onChange({ frame: f.id });
+              }}
               className={`py-1.5 rounded-lg text-[12px] border whitespace-nowrap transition ${
                 el.frame === f.id
                   ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
@@ -851,7 +857,10 @@ const PhotoInspector: React.FC<{
           {filters.map((f) => (
             <button
               key={f.id}
-              onClick={() => onChange({ filter: f.id })}
+              onClick={() => {
+                haptic('tick');
+                onChange({ filter: f.id });
+              }}
               className={`py-1.5 rounded-lg text-[12px] border whitespace-nowrap transition ${
                 el.filter === f.id
                   ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
@@ -897,7 +906,10 @@ const TextInspector: React.FC<{
                     <button
                       key={f.id}
                       type="button"
-                      onClick={() => onChange({ fontFamily: f.family })}
+                      onClick={() => {
+                        haptic('tick');
+                        onChange({ fontFamily: f.family });
+                      }}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition ${
                         active
                           ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
@@ -1006,7 +1018,10 @@ const TextInspector: React.FC<{
           {TEXT_SWATCHES.map((hex) => (
             <button
               key={hex}
-              onClick={() => onChange({ color: hex })}
+              onClick={() => {
+                haptic('tick');
+                onChange({ color: hex });
+              }}
               className={`w-6 h-6 rounded-full border transition ${
                 el.color.toLowerCase() === hex.toLowerCase()
                   ? 'ring-2 ring-[#0071E3] ring-offset-1 border-black/20'

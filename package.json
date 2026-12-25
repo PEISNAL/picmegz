@@ -11,6 +11,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
     "jspdf": "^2.5.2",
     "jszip": "^3.10.1",
     "lucide-react": "^0.469.0",

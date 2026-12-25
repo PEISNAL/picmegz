@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { Magazine } from '../types/magazine';
+import { haptic } from '../utils/haptics';
 
 interface BookshelfViewProps {
   magazines: Magazine[];
@@ -95,6 +96,7 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                     <div
                       key={mag.id}
                       onClick={() => {
+                        haptic('light');
                         onSelect(mag.id);
                         onClose();
                       }}

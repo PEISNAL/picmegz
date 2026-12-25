@@ -13,6 +13,7 @@ import { Magazine } from '../types/magazine';
 import { DeviceMode } from './DeviceModeToggle';
 import { ASPECT_RATIO_DIMENSIONS, PAPER_STYLES } from '../constants/editorial';
 import { renderPageToCanvas } from '../utils/pageRenderer';
+import { haptic } from '../utils/haptics';
 
 interface ThreeMagazineViewerProps {
   magazine: Magazine;
@@ -196,11 +197,19 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
   });
 
   const goNext = useCallback(() => {
-    setSpreadIndex((prev) => Math.min(maxStep, prev + 1));
+    setSpreadIndex((prev) => {
+      const next = Math.min(maxStep, prev + 1);
+      if (next !== prev) haptic('light');
+      return next;
+    });
   }, [maxStep]);
 
   const goPrev = useCallback(() => {
-    setSpreadIndex((prev) => Math.max(0, prev - 1));
+    setSpreadIndex((prev) => {
+      const next = Math.max(0, prev - 1);
+      if (next !== prev) haptic('light');
+      return next;
+    });
   }, []);
 
   // Notify parent of current visible page
@@ -582,17 +591,33 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
 
       if (isTap) {
         if (drag.startRelX >= 0.5) {
-          setSpreadIndex((prev) => Math.min(maxStep, prev + 1));
+          setSpreadIndex((prev) => {
+            const next = Math.min(maxStep, prev + 1);
+            if (next !== prev) haptic('light');
+            return next;
+          });
         } else {
-          setSpreadIndex((prev) => Math.max(0, prev - 1));
+          setSpreadIndex((prev) => {
+            const next = Math.max(0, prev - 1);
+            if (next !== prev) haptic('light');
+            return next;
+          });
         }
       } else if (drag.direction === 'next') {
         if (drag.dragDelta < -swipeThreshold || (fastFlick && drag.velocityX < -0.35)) {
-          setSpreadIndex((prev) => Math.min(maxStep, prev + 1));
+          setSpreadIndex((prev) => {
+            const next = Math.min(maxStep, prev + 1);
+            if (next !== prev) haptic('light');
+            return next;
+          });
         }
       } else if (drag.direction === 'prev') {
         if (drag.dragDelta > swipeThreshold || (fastFlick && drag.velocityX > 0.35)) {
-          setSpreadIndex((prev) => Math.max(0, prev - 1));
+          setSpreadIndex((prev) => {
+            const next = Math.max(0, prev - 1);
+            if (next !== prev) haptic('light');
+            return next;
+          });
         }
       }
 

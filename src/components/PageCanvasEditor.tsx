@@ -289,6 +289,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
       rotation: el.rotation,
     };
     let latestGuides: { x: SnapGuideLine | null; y: SnapGuideLine | null } = { x: null, y: null };
+    let prevSnapKey = '';
     let rafId = 0;
     let moved = false;
 
@@ -381,6 +382,11 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
         y: Math.round(nextY * 100) / 100,
       };
       latestGuides = { x: guideX, y: guideY };
+      const snapKey = `${guideX?.pos ?? ''}|${guideY?.pos ?? ''}`;
+      if (snapKey !== prevSnapKey) {
+        if (guideX || guideY) haptic('tick');
+        prevSnapKey = snapKey;
+      }
 
       if (!rafId) rafId = requestAnimationFrame(flush);
     };
@@ -512,6 +518,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
     };
     let rafId = 0;
     let changed = false;
+    let lastSnappedRot: number | null = null;
 
     const flush = () => {
       rafId = 0;
@@ -522,9 +529,23 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
       changed = true;
       const angle = (Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180) / Math.PI + 90;
       let snapped = Math.round(angle);
-      if (Math.abs(snapped) <= 3) snapped = 0;
-      else if (Math.abs(snapped - 90) <= 3) snapped = 90;
-      else if (Math.abs(snapped + 90) <= 3) snapped = -90;
+      let isCardinal = false;
+      if (Math.abs(snapped) <= 3) {
+        snapped = 0;
+        isCardinal = true;
+      } else if (Math.abs(snapped - 90) <= 3) {
+        snapped = 90;
+        isCardinal = true;
+      } else if (Math.abs(snapped + 90) <= 3) {
+        snapped = -90;
+        isCardinal = true;
+      }
+      if (isCardinal && lastSnappedRot !== snapped) {
+        haptic('tick');
+        lastSnappedRot = snapped;
+      } else if (!isCardinal) {
+        lastSnappedRot = null;
+      }
       latest = { ...latest, rotation: snapped };
       if (!rafId) rafId = requestAnimationFrame(flush);
     };
