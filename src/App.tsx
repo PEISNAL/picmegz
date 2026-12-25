@@ -751,6 +751,12 @@ export function App() {
                       className="!w-full !border-l-0 !bg-white !backdrop-blur-none"
                       page={currentPage}
                       selectedElement={selectedElement}
+                      canDeletePage={
+                        currentPage.kind === 'body' &&
+                        activeMagazine.pages.filter((pg) => pg.kind === 'body').length > 1
+                      }
+                      onDuplicateCurrentPage={() => handleDuplicatePage(safePageIndex)}
+                      onDeleteCurrentPage={() => handleDeletePage(safePageIndex)}
                       onClose={() => setMobileInspectorOpen(false)}
                       onUpdatePage={(patch) => updateCurrentPage((p) => ({ ...p, ...patch }))}
                       onUploadCoverBgImage={handleUploadCoverBgImage}
@@ -906,6 +912,12 @@ export function App() {
               <InspectorPanel
                 page={currentPage}
                 selectedElement={selectedElement}
+                canDeletePage={
+                  currentPage.kind === 'body' &&
+                  activeMagazine.pages.filter((pg) => pg.kind === 'body').length > 1
+                }
+                onDuplicateCurrentPage={() => handleDuplicatePage(safePageIndex)}
+                onDeleteCurrentPage={() => handleDeletePage(safePageIndex)}
                 onUpdatePage={(patch) => updateCurrentPage((p) => ({ ...p, ...patch }))}
                 onUploadCoverBgImage={handleUploadCoverBgImage}
                 onApplyCoverPalette={handleApplyCoverPalette}
