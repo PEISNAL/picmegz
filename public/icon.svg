@@ -1,52 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FAF9F6"/>
-      <stop offset="100%" stop-color="#EAE7E0"/>
+      <stop offset="0%" stop-color="#7B573F"/>
+      <stop offset="100%" stop-color="#583926"/>
     </linearGradient>
     <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#27272B"/>
-      <stop offset="100%" stop-color="#141416"/>
+      <stop offset="0%" stop-color="#FCF9F2"/>
+      <stop offset="100%" stop-color="#EFE7D8"/>
     </linearGradient>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#C9D8E8"/>
-      <stop offset="58%" stop-color="#EFE4D6"/>
-      <stop offset="100%" stop-color="#E5B78E"/>
+      <stop offset="0%" stop-color="#CBD8E6"/>
+      <stop offset="56%" stop-color="#F1E1CE"/>
+      <stop offset="100%" stop-color="#E3B58A"/>
     </linearGradient>
     <filter id="shadow" x="-15%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.18"/>
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#22130A" flood-opacity="0.34"/>
     </filter>
   </defs>
 
-  <!-- Soft Warm Ceramic Background -->
+  <!-- Warm Walnut Brown Background -->
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
 
-  <!-- Minimalist Photo Journal -->
+  <!-- Creamy Ivory Photo Journal -->
   <g filter="url(#shadow)">
-    <!-- Subtle ivory page edges peeking on right -->
-    <rect x="134" y="88" width="254" height="336" rx="22" fill="#F2EFE8" stroke="#D8D3C8" stroke-width="2"/>
+    <!-- Subtle right page edges -->
+    <rect x="136" y="90" width="252" height="332" rx="22" fill="#E6DEC9" stroke="#CBBFA9" stroke-width="2"/>
 
-    <!-- Hardcover Diary Body -->
+    <!-- Ivory Hardcover Diary Body -->
     <rect x="122" y="80" width="256" height="346" rx="22" fill="url(#cover)"/>
 
-    <!-- Left Spine Binding Crease -->
-    <rect x="122" y="80" width="26" height="346" rx="10" fill="#0E0E10" opacity="0.45"/>
-    <line x1="154" y1="82" x2="154" y2="424" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+    <!-- Left Spine Band & Crease -->
+    <rect x="122" y="80" width="32" height="346" rx="10" fill="#E4D9C5"/>
+    <line x1="154" y1="82" x2="154" y2="424" stroke="#C6B79E" stroke-width="2"/>
 
-    <!-- Minimalist Framed Photograph in Center -->
-    <rect x="180" y="138" width="166" height="176" rx="12" fill="#FAF8F4"/>
+    <!-- Framed Photograph on Cover -->
+    <rect x="180" y="136" width="166" height="178" rx="12" fill="#FFFFFF" stroke="#E5DDD0" stroke-width="2"/>
     <clipPath id="photoClip">
-      <rect x="190" y="148" width="146" height="142" rx="7"/>
+      <rect x="190" y="146" width="146" height="144" rx="7"/>
     </clipPath>
     <g clip-path="url(#photoClip)">
-      <rect x="190" y="148" width="146" height="142" fill="url(#sky)"/>
-      <circle cx="294" cy="190" r="17" fill="#FFFDF8" opacity="0.92"/>
-      <path d="M186 254 Q236 220 278 248 T340 236 L340 296 L186 296 Z" fill="#2A313D" opacity="0.88"/>
-      <path d="M186 270 Q248 248 302 268 T340 260 L340 296 L186 296 Z" fill="#181C24"/>
+      <rect x="190" y="146" width="146" height="144" fill="url(#sky)"/>
+      <circle cx="294" cy="188" r="17" fill="#FFFDF8" opacity="0.94"/>
+      <path d="M186 254 Q236 220 280 248 T340 236 L340 296 L186 296 Z" fill="#5C534A" opacity="0.88"/>
+      <path d="M186 270 Q248 248 302 268 T340 260 L340 296 L186 296 Z" fill="#352B24"/>
     </g>
 
-    <!-- Minimalist Editorial Lines Below Photo -->
-    <rect x="218" y="346" width="90" height="7" rx="3.5" fill="#FFFFFF" opacity="0.88"/>
-    <rect x="236" y="366" width="54" height="5" rx="2.5" fill="#FFFFFF" opacity="0.38"/>
+    <!-- Minimalist Warm-Brown Editorial Lines Below Photo -->
+    <rect x="218" y="346" width="90" height="7" rx="3.5" fill="#6E533E" opacity="0.82"/>
+    <rect x="236" y="366" width="54" height="5" rx="2.5" fill="#9E8570" opacity="0.58"/>
   </g>
 </svg>
