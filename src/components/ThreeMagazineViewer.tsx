@@ -795,17 +795,17 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
         </div>
       )}
 
-      {/* Floating Apple-style minimal bottom dock */}
+      {/* Floating Apple-style minimal bottom dock (auto-switches from dots to compact counter when > 7 pages so buttons never overflow) */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-white/88 backdrop-blur-2xl border border-black/[0.06] shadow-[0_12px_36px_rgba(0,0,0,0.1)] whitespace-nowrap shrink-0 ${
-          deviceMode === 'mobile' ? 'bottom-[74px] px-3 py-2' : 'bottom-7 px-2.5 py-1.5'
+        className={`absolute left-1/2 -translate-x-1/2 max-w-[calc(100vw-24px)] flex items-center gap-1 rounded-full bg-white/88 backdrop-blur-2xl border border-black/[0.06] shadow-[0_12px_36px_rgba(0,0,0,0.1)] whitespace-nowrap shrink-0 ${
+          deviceMode === 'mobile' ? 'bottom-[74px] px-2.5 py-2' : 'bottom-7 px-2.5 py-1.5'
         }`}
       >
         <button
           onClick={goPrev}
           disabled={spreadIndex === 0}
           className={`rounded-full text-[#1D1D1F] hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none shrink-0 transition ${
-            deviceMode === 'mobile' ? 'p-2.5' : 'p-2'
+            deviceMode === 'mobile' ? 'p-2' : 'p-2'
           }`}
           title="上一页"
         >
@@ -814,31 +814,40 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
           />
         </button>
 
-        <div className="px-2 flex items-center gap-1.5 shrink-0">
-          {Array.from({ length: maxStep + 1 }).map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => setSpreadIndex(idx)}
-              className={`rounded-full shrink-0 transition-all duration-300 ${
-                deviceMode === 'mobile' ? 'h-2' : 'h-1.5'
-              } ${
-                idx === spreadIndex
-                  ? deviceMode === 'mobile'
-                    ? 'w-6 bg-[#1D1D1F]'
-                    : 'w-5 bg-[#1D1D1F]'
-                  : deviceMode === 'mobile'
-                    ? 'w-2 bg-black/15 hover:bg-black/30'
-                    : 'w-1.5 bg-black/15 hover:bg-black/30'
-              }`}
-            />
-          ))}
-        </div>
+        {maxStep + 1 <= 6 ? (
+          <div className="px-1.5 flex items-center gap-1.5 shrink-0">
+            {Array.from({ length: maxStep + 1 }).map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => {
+                  haptic('tick');
+                  setSpreadIndex(idx);
+                }}
+                className={`rounded-full shrink-0 transition-all duration-300 ${
+                  deviceMode === 'mobile' ? 'h-2' : 'h-1.5'
+                } ${
+                  idx === spreadIndex
+                    ? deviceMode === 'mobile'
+                      ? 'w-5 bg-[#1D1D1F]'
+                      : 'w-5 bg-[#1D1D1F]'
+                    : deviceMode === 'mobile'
+                      ? 'w-2 bg-black/15 hover:bg-black/30'
+                      : 'w-1.5 bg-black/15 hover:bg-black/30'
+                }`}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="px-2 text-[12.5px] font-semibold text-[#1D1D1F] tabular-nums whitespace-nowrap shrink-0">
+            {spreadIndex + 1} <span className="text-[#86868B] font-normal">/ {maxStep + 1}</span>
+          </div>
+        )}
 
         <button
           onClick={goNext}
           disabled={spreadIndex >= maxStep}
           className={`rounded-full text-[#1D1D1F] hover:bg-black/[0.05] disabled:opacity-25 disabled:pointer-events-none shrink-0 transition ${
-            deviceMode === 'mobile' ? 'p-2.5' : 'p-2'
+            deviceMode === 'mobile' ? 'p-2' : 'p-2'
           }`}
           title="下一页"
         >

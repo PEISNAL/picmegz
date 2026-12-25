@@ -5,6 +5,7 @@ import {
   AlignRight,
   ArrowDown,
   ArrowUp,
+  Bold,
   Check,
   ChevronDown,
   Copy,
@@ -970,7 +971,10 @@ const TextInspector: React.FC<{
           ).map(([align, Icon]) => (
             <button
               key={align}
-              onClick={() => onChange({ textAlign: align })}
+              onClick={() => {
+                haptic('tick');
+                onChange({ textAlign: align });
+              }}
               className={`flex-1 py-1.5 rounded-lg flex items-center justify-center transition ${
                 el.textAlign === align
                   ? 'bg-white text-[#1D1D1F] shadow-xs'
@@ -983,25 +987,43 @@ const TextInspector: React.FC<{
         </div>
 
         <button
-          onClick={() =>
-            onChange({ fontStyle: el.fontStyle === 'italic' ? 'normal' : 'italic' })
-          }
-          className={`p-2 rounded-xl border transition ${
+          onClick={() => {
+            haptic('tick');
+            onChange({ fontWeight: el.fontWeight >= 600 ? 400 : 700 });
+          }}
+          className={`p-2 rounded-xl border transition shrink-0 ${
+            el.fontWeight >= 600
+              ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
+              : 'border-black/[0.08] bg-white text-[#6E6E73]'
+          }`}
+          title="加粗"
+        >
+          <Bold className="w-3.5 h-3.5 stroke-[2.4]" />
+        </button>
+
+        <button
+          onClick={() => {
+            haptic('tick');
+            onChange({ fontStyle: el.fontStyle === 'italic' ? 'normal' : 'italic' });
+          }}
+          className={`p-2 rounded-xl border transition shrink-0 ${
             el.fontStyle === 'italic'
               ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
               : 'border-black/[0.08] bg-white text-[#6E6E73]'
           }`}
+          title="斜体"
         >
           <Italic className="w-3.5 h-3.5" />
         </button>
 
         <button
-          onClick={() =>
+          onClick={() => {
+            haptic('tick');
             onChange({
               writingMode: el.writingMode === 'vertical' ? 'horizontal' : 'vertical',
-            })
-          }
-          className={`px-2.5 py-1.5 rounded-xl border text-[12px] font-medium transition ${
+            });
+          }}
+          className={`px-2.5 py-1.5 rounded-xl border text-[12px] font-medium whitespace-nowrap shrink-0 transition ${
             el.writingMode === 'vertical'
               ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
               : 'border-black/[0.08] bg-white text-[#1D1D1F]'
@@ -1009,6 +1031,37 @@ const TextInspector: React.FC<{
         >
           {el.writingMode === 'vertical' ? '竖排' : '横排'}
         </button>
+      </div>
+
+      {/* Font Weight (细 / 常规 / 加粗 / 特粗) */}
+      <div className="space-y-1.5">
+        <div className="text-[12px] font-medium text-[#6E6E73]">字重</div>
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/[0.04]">
+          {(
+            [
+              [300, '细体'],
+              [400, '常规'],
+              [700, '加粗'],
+              [900, '特粗'],
+            ] as const
+          ).map(([w, label]) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => {
+                haptic('tick');
+                onChange({ fontWeight: w });
+              }}
+              className={`py-1.5 rounded-lg text-[12px] whitespace-nowrap transition ${
+                el.fontWeight === w || (w === 700 && el.fontWeight === 600) || (w === 900 && el.fontWeight === 800)
+                  ? 'bg-white text-[#1D1D1F] font-semibold shadow-xs'
+                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Text Color Swatches + Custom Color Picker */}
