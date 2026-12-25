@@ -53,13 +53,16 @@ export function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  // Page bubble long-press reorder & quick-delete state
+  // Page bubble long-press reorder & quick-delete state (iOS-style zero-jump visual slot shifting)
   const [pageMenuIdx, setPageMenuIdx] = useState<number | null>(null);
-  const [draggingPageIdx, setDraggingPageIdx] = useState<number | null>(null);
-  const [dragOffsetX, setDragOffsetX] = useState<number>(0);
+  const [pageDrag, setPageDrag] = useState<{
+    fromIdx: number;
+    toIdx: number;
+    offsetX: number;
+    shiftPx: number;
+  } | null>(null);
   const pageStripRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
-  const draggingPageIdxRef = useRef<number | null>(null);
   const desktopDragFromRef = useRef<number | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -505,102 +508,153 @@ export function App() {
     setCurrentPageIndex(toIdx);
   };
 
-  const handlePageBubblePointerDown = (e: React.PointerEvent, idx: number, kind: MagazinePage['kind']) => {
+  const startPageBubbleLongPress = (
+    clientX: number,
+    isTouch: boolean,
+    idx: number,
+    kind: MagazinePage['kind']
+  ) => {
     if (kind !== 'body') return;
-    const initialClientX = e.clientX;
-    let anchorClientX = e.clientX;
+
+    const strip = pageStripRef.current;
+    if (!strip) return;
+
     let activated = false;
+    let startX = clientX;
+    let curToIdx = idx;
+    let minOffset = 0;
+    let maxOffset = 0;
+    let shiftPx = 72;
+    let slots: { idx: number; centerX: number; left: number; right: number }[] = [];
+    let origCenterX = 0;
     let rafId = 0;
-    let pendingOffset = 0;
+    let latestOffset = 0;
 
     if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
 
     longPressTimerRef.current = window.setTimeout(() => {
+      // Snapshot static untransformed layout geometry of all body page bubbles ONCE
+      const nodes = Array.from(strip.querySelectorAll<HTMLElement>('[data-body-page-idx]'));
+      slots = nodes
+        .map((node) => {
+          const r = node.getBoundingClientRect();
+          return {
+            idx: parseInt(node.dataset.bodyPageIdx || '-1', 10),
+            centerX: r.left + r.width / 2,
+            left: r.left,
+            right: r.right,
+          };
+        })
+        .filter((s) => s.idx >= 0)
+        .sort((a, b) => a.idx - b.idx);
+
+      const selfSlot = slots.find((s) => s.idx === idx);
+      if (!selfSlot) return;
+
       activated = true;
-      anchorClientX = initialClientX;
+      origCenterX = selfSlot.centerX;
+      shiftPx = Math.round(selfSlot.right - selfSlot.left + 8); // width + 8px gap
+      minOffset = slots[0].left - selfSlot.left - 8;
+      maxOffset = slots[slots.length - 1].right - selfSlot.right + 8;
+
       haptic('medium');
-      draggingPageIdxRef.current = idx;
-      setDraggingPageIdx(idx);
-      setDragOffsetX(0);
+      setPageDrag({ fromIdx: idx, toIdx: idx, offsetX: 0, shiftPx });
       setPageMenuIdx(idx);
       setCurrentPageIndex(idx);
       setSelectedElementId(null);
-    }, 320);
+    }, 300);
 
-    const flushOffset = () => {
+    const flushDrag = () => {
       rafId = 0;
-      setDragOffsetX(pendingOffset);
+      setPageDrag({
+        fromIdx: idx,
+        toIdx: curToIdx,
+        offsetX: latestOffset,
+        shiftPx,
+      });
     };
 
-    const onMove = (ev: PointerEvent) => {
+    const handleMoveX = (moveX: number, prevent?: () => void) => {
       if (!activated) {
-        // Cancel long-press if user starts normal horizontal scrolling before 320ms
-        if (Math.abs(ev.clientX - initialClientX) > 10 && longPressTimerRef.current) {
+        if (Math.abs(moveX - startX) > 10 && longPressTimerRef.current) {
           window.clearTimeout(longPressTimerRef.current);
           longPressTimerRef.current = null;
         }
         return;
       }
 
-      ev.preventDefault();
-      const strip = pageStripRef.current;
-      const curDragIdx = draggingPageIdxRef.current;
-      if (!strip || curDragIdx === null) return;
+      prevent?.();
+      const rawOffset = moveX - startX;
+      latestOffset = Math.max(minOffset, Math.min(maxOffset, rawOffset));
+      const draggedCenter = origCenterX + latestOffset;
 
-      // Physically move the dragged bubble 1:1 with the finger
-      pendingOffset = ev.clientX - anchorClientX;
-
-      const bubbles = strip.querySelectorAll<HTMLElement>('[data-body-page-idx]');
-      const currentNode = strip.querySelector<HTMLElement>(
-        `[data-body-page-idx="${curDragIdx}"]`
-      );
-      const currentRect = currentNode?.getBoundingClientRect();
-
-      for (const node of Array.from(bubbles)) {
-        const targetIdx = parseInt(node.dataset.bodyPageIdx || '-1', 10);
-        if (targetIdx < 0 || targetIdx === curDragIdx) continue;
-        const rect = node.getBoundingClientRect();
-        const midX = rect.left + rect.width / 2;
-
-        const crossedRight = targetIdx > curDragIdx && ev.clientX > midX;
-        const crossedLeft = targetIdx < curDragIdx && ev.clientX < midX;
-
-        if (crossedRight || crossedLeft) {
-          haptic('tick');
-          // Shift anchor by the exact slot delta so the bubble stays glued under the finger with zero jump
-          if (currentRect) {
-            const slotDelta = rect.left - currentRect.left;
-            anchorClientX += slotDelta;
-            pendingOffset = ev.clientX - anchorClientX;
+      // Determine target slot purely from static snapshotted centers (zero jump, zero fly-away!)
+      let nextTo = idx;
+      for (const s of slots) {
+        if (s.idx > idx && draggedCenter > s.centerX) {
+          nextTo = s.idx;
+        } else if (s.idx < idx && draggedCenter < s.centerX && nextTo === idx) {
+          nextTo = s.idx;
+        }
+      }
+      if (draggedCenter < origCenterX) {
+        for (let i = slots.length - 1; i >= 0; i--) {
+          if (slots[i].idx < idx && draggedCenter < slots[i].centerX) {
+            nextTo = slots[i].idx;
           }
-          handleMovePage(curDragIdx, targetIdx);
-          draggingPageIdxRef.current = targetIdx;
-          setDraggingPageIdx(targetIdx);
-          setPageMenuIdx(targetIdx);
-          break;
         }
       }
 
-      if (!rafId) rafId = requestAnimationFrame(flushOffset);
+      if (nextTo !== curToIdx) {
+        curToIdx = nextTo;
+        haptic('tick');
+      }
+
+      if (!rafId) rafId = requestAnimationFrame(flushDrag);
     };
 
-    const onUp = () => {
+    const onTouchMove = (ev: TouchEvent) => {
+      if (ev.touches.length === 0) return;
+      handleMoveX(ev.touches[0].clientX, () => ev.preventDefault());
+    };
+
+    const onMouseMove = (ev: MouseEvent) => {
+      handleMoveX(ev.clientX, () => ev.preventDefault());
+    };
+
+    const finish = () => {
       if (longPressTimerRef.current) {
         window.clearTimeout(longPressTimerRef.current);
         longPressTimerRef.current = null;
       }
       if (rafId) cancelAnimationFrame(rafId);
-      draggingPageIdxRef.current = null;
-      setDraggingPageIdx(null);
-      setDragOffsetX(0);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+
+      if (activated) {
+        if (curToIdx !== idx) {
+          handleMovePage(idx, curToIdx);
+          setPageMenuIdx(curToIdx);
+        }
+        setPageDrag(null);
+      }
+
+      if (isTouch) {
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('touchend', finish);
+        window.removeEventListener('touchcancel', finish);
+      } else {
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', finish);
+      }
     };
 
-    window.addEventListener('pointermove', onMove, { passive: false });
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    if (isTouch) {
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', finish);
+      window.addEventListener('touchcancel', finish);
+    } else {
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', finish);
+    }
   };
 
   const canDeleteCurrentPage =
@@ -774,9 +828,23 @@ export function App() {
                 >
                   {activeMagazine.pages.map((p, idx) => {
                     const active = idx === safePageIndex;
-                    const isDragging = idx === draggingPageIdx;
+                    const isDragging = pageDrag?.fromIdx === idx;
                     const isMenuTarget = idx === pageMenuIdx;
                     const isBody = p.kind === 'body';
+
+                    // Smoothly slide sibling body bubbles out of the way while dragging
+                    let siblingShiftX = 0;
+                    if (pageDrag && isBody && !isDragging) {
+                      if (pageDrag.fromIdx < pageDrag.toIdx) {
+                        if (idx > pageDrag.fromIdx && idx <= pageDrag.toIdx) {
+                          siblingShiftX = -pageDrag.shiftPx;
+                        }
+                      } else if (pageDrag.fromIdx > pageDrag.toIdx) {
+                        if (idx >= pageDrag.toIdx && idx < pageDrag.fromIdx) {
+                          siblingShiftX = pageDrag.shiftPx;
+                        }
+                      }
+                    }
 
                     return (
                       <div
@@ -788,9 +856,21 @@ export function App() {
                       >
                         <button
                           data-body-page-idx={isBody ? idx : undefined}
-                          onPointerDown={(e) => handlePageBubblePointerDown(e, idx, p.kind)}
+                          onTouchStart={(e) => {
+                            if (e.touches.length > 0) {
+                              startPageBubbleLongPress(e.touches[0].clientX, true, idx, p.kind);
+                            }
+                          }}
+                          onMouseDown={(e) => {
+                            if (e.button === 0) {
+                              startPageBubbleLongPress(e.clientX, false, idx, p.kind);
+                            }
+                          }}
+                          onContextMenu={(e) => {
+                            if (isBody) e.preventDefault();
+                          }}
                           onClick={() => {
-                            if (draggingPageIdx !== null) return;
+                            if (pageDrag) return;
                             haptic('tick');
                             setCurrentPageIndex(idx);
                             setSelectedElementId(null);
@@ -800,16 +880,18 @@ export function App() {
                           }}
                           style={{
                             transform: isDragging
-                              ? `translate3d(${dragOffsetX}px, -4px, 0) scale(1.1)`
-                              : 'translate3d(0, 0, 0) scale(1)',
+                              ? `translate3d(${pageDrag.offsetX}px, -4px, 0) scale(1.08)`
+                              : `translate3d(${siblingShiftX}px, 0, 0) scale(1)`,
                             transition: isDragging
-                              ? 'box-shadow 0.2s ease, background-color 0.2s ease'
-                              : 'transform 0.28s cubic-bezier(0.34, 1.45, 0.64, 1), background-color 0.2s ease',
-                            willChange: isDragging ? 'transform' : 'auto',
+                              ? 'box-shadow 0.18s ease, background-color 0.18s ease'
+                              : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease',
+                            willChange: pageDrag ? 'transform' : 'auto',
+                            WebkitUserSelect: 'none',
+                            WebkitTouchCallout: 'none',
                           }}
                           className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 select-none ${
                             isDragging
-                              ? 'bg-[#0071E3] text-white shadow-[0_10px_24px_rgba(0,113,227,0.38)] touch-none cursor-grabbing'
+                              ? 'bg-[#0071E3] text-white shadow-[0_10px_24px_rgba(0,113,227,0.38)] cursor-grabbing'
                               : active
                                 ? 'bg-[#1D1D1F] text-white shadow-xs'
                                 : 'bg-black/[0.05] text-[#6E6E73] hover:text-[#1D1D1F]'
