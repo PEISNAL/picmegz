@@ -56,6 +56,7 @@ export function App() {
   // Page bubble long-press reorder & quick-delete state
   const [pageMenuIdx, setPageMenuIdx] = useState<number | null>(null);
   const [draggingPageIdx, setDraggingPageIdx] = useState<number | null>(null);
+  const [dragOffsetX, setDragOffsetX] = useState<number>(0);
   const pageStripRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const draggingPageIdxRef = useRef<number | null>(null);
@@ -506,42 +507,72 @@ export function App() {
 
   const handlePageBubblePointerDown = (e: React.PointerEvent, idx: number, kind: MagazinePage['kind']) => {
     if (kind !== 'body') return;
-    const startX = e.clientX;
+    const initialClientX = e.clientX;
+    let anchorClientX = e.clientX;
     let activated = false;
+    let rafId = 0;
+    let pendingOffset = 0;
 
     if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
 
     longPressTimerRef.current = window.setTimeout(() => {
       activated = true;
+      anchorClientX = initialClientX;
       haptic('medium');
       draggingPageIdxRef.current = idx;
       setDraggingPageIdx(idx);
+      setDragOffsetX(0);
       setPageMenuIdx(idx);
       setCurrentPageIndex(idx);
       setSelectedElementId(null);
-    }, 360);
+    }, 320);
+
+    const flushOffset = () => {
+      rafId = 0;
+      setDragOffsetX(pendingOffset);
+    };
 
     const onMove = (ev: PointerEvent) => {
       if (!activated) {
-        // Cancel long-press if user starts normal horizontal scrolling before 360ms
-        if (Math.abs(ev.clientX - startX) > 10 && longPressTimerRef.current) {
+        // Cancel long-press if user starts normal horizontal scrolling before 320ms
+        if (Math.abs(ev.clientX - initialClientX) > 10 && longPressTimerRef.current) {
           window.clearTimeout(longPressTimerRef.current);
           longPressTimerRef.current = null;
         }
         return;
       }
 
+      ev.preventDefault();
       const strip = pageStripRef.current;
       const curDragIdx = draggingPageIdxRef.current;
       if (!strip || curDragIdx === null) return;
 
+      // Physically move the dragged bubble 1:1 with the finger
+      pendingOffset = ev.clientX - anchorClientX;
+
       const bubbles = strip.querySelectorAll<HTMLElement>('[data-body-page-idx]');
+      const currentNode = strip.querySelector<HTMLElement>(
+        `[data-body-page-idx="${curDragIdx}"]`
+      );
+      const currentRect = currentNode?.getBoundingClientRect();
+
       for (const node of Array.from(bubbles)) {
         const targetIdx = parseInt(node.dataset.bodyPageIdx || '-1', 10);
         if (targetIdx < 0 || targetIdx === curDragIdx) continue;
         const rect = node.getBoundingClientRect();
-        if (ev.clientX >= rect.left && ev.clientX <= rect.right) {
+        const midX = rect.left + rect.width / 2;
+
+        const crossedRight = targetIdx > curDragIdx && ev.clientX > midX;
+        const crossedLeft = targetIdx < curDragIdx && ev.clientX < midX;
+
+        if (crossedRight || crossedLeft) {
           haptic('tick');
+          // Shift anchor by the exact slot delta so the bubble stays glued under the finger with zero jump
+          if (currentRect) {
+            const slotDelta = rect.left - currentRect.left;
+            anchorClientX += slotDelta;
+            pendingOffset = ev.clientX - anchorClientX;
+          }
           handleMovePage(curDragIdx, targetIdx);
           draggingPageIdxRef.current = targetIdx;
           setDraggingPageIdx(targetIdx);
@@ -549,6 +580,8 @@ export function App() {
           break;
         }
       }
+
+      if (!rafId) rafId = requestAnimationFrame(flushOffset);
     };
 
     const onUp = () => {
@@ -556,14 +589,16 @@ export function App() {
         window.clearTimeout(longPressTimerRef.current);
         longPressTimerRef.current = null;
       }
+      if (rafId) cancelAnimationFrame(rafId);
       draggingPageIdxRef.current = null;
       setDraggingPageIdx(null);
+      setDragOffsetX(0);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
 
-    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
   };
@@ -744,7 +779,13 @@ export function App() {
                     const isBody = p.kind === 'body';
 
                     return (
-                      <div key={p.id} className="relative flex items-center shrink-0">
+                      <div
+                        key={p.id}
+                        className="relative flex items-center shrink-0"
+                        style={{
+                          zIndex: isDragging ? 30 : 1,
+                        }}
+                      >
                         <button
                           data-body-page-idx={isBody ? idx : undefined}
                           onPointerDown={(e) => handlePageBubblePointerDown(e, idx, p.kind)}
@@ -757,9 +798,18 @@ export function App() {
                               setPageMenuIdx(null);
                             }
                           }}
-                          className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 select-none transition-all duration-200 ${
+                          style={{
+                            transform: isDragging
+                              ? `translate3d(${dragOffsetX}px, -4px, 0) scale(1.1)`
+                              : 'translate3d(0, 0, 0) scale(1)',
+                            transition: isDragging
+                              ? 'box-shadow 0.2s ease, background-color 0.2s ease'
+                              : 'transform 0.28s cubic-bezier(0.34, 1.45, 0.64, 1), background-color 0.2s ease',
+                            willChange: isDragging ? 'transform' : 'auto',
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 select-none ${
                             isDragging
-                              ? 'scale-108 bg-[#0071E3] text-white shadow-[0_6px_18px_rgba(0,113,227,0.35)] touch-none'
+                              ? 'bg-[#0071E3] text-white shadow-[0_10px_24px_rgba(0,113,227,0.38)] touch-none cursor-grabbing'
                               : active
                                 ? 'bg-[#1D1D1F] text-white shadow-xs'
                                 : 'bg-black/[0.05] text-[#6E6E73] hover:text-[#1D1D1F]'
