@@ -259,8 +259,8 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    // NoToneMapping ensures 100% faithful paper colors (pure #FFFFFF stays crisp white, never greyed)
+    renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     renderer.domElement.style.touchAction = 'none';
@@ -279,15 +279,13 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
     camera.position.set(0, -0.35, 6.4);
     camera.lookAt(0, 0, 0);
 
-    // Studio Lighting (Apple product gallery aesthetic)
-    const ambient = new THREE.AmbientLight(0xffffff, 0.78);
+    // Physically-calibrated Pure Neutral White Gallery Lighting
+    // (ambient 2.65 + key 0.58*cosθ) / PI ≈ 1.00 on flat pages -> exact true-to-setting paper color, zero yellow/grey cast
+    const ambient = new THREE.AmbientLight(0xffffff, 2.65);
     scene.add(ambient);
 
-    const hemi = new THREE.HemisphereLight(0xfffcf7, 0xd8dce3, 0.42);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.05);
-    keyLight.position.set(2.4, 3.6, 5.8);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.58);
+    keyLight.position.set(2.2, 3.2, 6.2);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 2048;
     keyLight.shadow.mapSize.height = 2048;
@@ -298,18 +296,14 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
     keyLight.shadow.camera.top = 4.5;
     keyLight.shadow.camera.bottom = -4.5;
     keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.radius = 4;
+    keyLight.shadow.radius = 5;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xeef4ff, 0.35);
-    rimLight.position.set(-4, -1.5, 3.5);
-    scene.add(rimLight);
-
-    // Shadow-receiving gallery desk plane
+    // Shadow-receiving gallery desk plane (richer spatial depth so pure white pages pop crisply)
     const deskGeom = new THREE.PlaneGeometry(24, 24);
-    const deskMat = new THREE.ShadowMaterial({ opacity: 0.15 });
+    const deskMat = new THREE.ShadowMaterial({ opacity: 0.22 });
     const desk = new THREE.Mesh(deskGeom, deskMat);
-    desk.position.z = -0.14;
+    desk.position.z = -0.16;
     desk.receiveShadow = true;
     scene.add(desk);
 
@@ -771,13 +765,21 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       : Math.min(magazine.pages.length - 1, spreadIndex * 2 - 1);
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#EFEFF2] via-[#F5F5F7] to-[#E9E9EE] select-none">
-      {/* Subtle studio ambient vignette */}
+    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#DFE2E7] via-[#E8EAEE] to-[#D4D7DD] select-none">
+      {/* Architectural gallery spatial lighting & depth vignette */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.65) 0%, rgba(232,232,237,0.2) 55%, rgba(210,210,218,0.45) 100%)',
+            'radial-gradient(ellipse 72% 58% at 50% 42%, rgba(255,255,255,0.62) 0%, rgba(226,229,235,0.18) 54%, rgba(168,174,184,0.38) 100%)',
+        }}
+      />
+      {/* Subtle studio horizon depth shadow */}
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%]"
+        style={{
+          background:
+            'linear-gradient(to top, rgba(140,146,158,0.22) 0%, rgba(160,166,178,0.06) 55%, transparent 100%)',
         }}
       />
 
