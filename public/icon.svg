@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#111113"/>
+  <rect x="118" y="88" width="276" height="336" rx="18" fill="#002FA7"/>
+  <rect x="118" y="88" width="22" height="336" rx="6" fill="#001D6E" opacity="0.55"/>
+  <text x="262" y="250" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-weight="700" font-size="96" letter-spacing="-2">PM</text>
+  <rect x="200" y="302" width="124" height="6" rx="3" fill="#FFB800"/>
+</svg>
