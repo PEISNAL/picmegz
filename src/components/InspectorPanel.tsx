@@ -633,6 +633,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         {selectedElement?.type === 'text' && (
           <TextInspector
             el={selectedElement}
+            pageBg={page.backgroundColor}
             onChange={(patch) => onUpdateElement(selectedElement.id, patch)}
           />
         )}
@@ -817,17 +818,38 @@ const PhotoInspector: React.FC<{
 
 const TextInspector: React.FC<{
   el: TextElement;
+  pageBg: string;
   onChange: (patch: Partial<TextElement>) => void;
-}> = ({ el, onChange }) => {
+}> = ({ el, pageBg, onChange }) => {
+  // Proportional live font size inside the preview/edit box (grows & shrinks visibly as fontSize changes)
+  const previewFontSize = Math.max(13, Math.min(46, Math.round(el.fontSize * 0.56)));
+
   return (
     <div className="space-y-4">
-      <textarea
-        rows={3}
-        value={el.content}
-        onChange={(e) => onChange({ content: e.target.value })}
-        className="w-full rounded-xl border border-black/[0.1] bg-white px-3 py-2 text-[13px] text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F] resize-none"
-        placeholder="输入描述..."
-      />
+      {/* Live WYSIWYG Editable Text Preview Box (reflects real font, size, color, alignment, line-height & paper bg) */}
+      <div
+        className="relative rounded-2xl border border-black/[0.1] shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] overflow-hidden transition-colors duration-200"
+        style={{ backgroundColor: pageBg }}
+      >
+        <textarea
+          rows={3}
+          value={el.content}
+          onChange={(e) => onChange({ content: e.target.value })}
+          className="w-full min-h-[96px] max-h-[168px] bg-transparent px-3.5 py-3 focus:outline-none resize-none overflow-y-auto"
+          style={{
+            fontFamily: el.fontFamily,
+            fontSize: `${previewFontSize}px`,
+            fontWeight: el.fontWeight,
+            fontStyle: el.fontStyle,
+            color: el.color,
+            textAlign: el.textAlign,
+            lineHeight: el.lineHeight,
+            letterSpacing: `${el.letterSpacing}em`,
+            writingMode: el.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
+          }}
+          placeholder="输入文字..."
+        />
+      </div>
 
       {/* Visual Font Picker — live typeface preview */}
       <div className="space-y-2">

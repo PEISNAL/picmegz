@@ -733,14 +733,14 @@ export function App() {
                 </button>
               </div>
 
-              {/* Mobile Slide-up Inspector Sheet */}
+              {/* Mobile Slide-up Inspector Sheet (unblurred backdrop so page stays visible above) */}
               {mobileInspectorOpen && (
                 <div
-                  className="absolute inset-0 z-50 bg-black/25 backdrop-blur-xs flex flex-col justify-end"
+                  className="absolute inset-0 z-50 bg-black/[0.12] flex flex-col justify-end"
                   onClick={() => setMobileInspectorOpen(false)}
                 >
                   <div
-                    className="relative w-full h-[64%] rounded-t-3xl bg-white overflow-hidden shadow-2xl"
+                    className="relative w-full h-[56%] rounded-t-3xl bg-white overflow-hidden shadow-[0_-12px_40px_rgba(0,0,0,0.16)]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InspectorPanel
