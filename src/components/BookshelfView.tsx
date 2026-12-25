@@ -35,23 +35,23 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#F5F5F7] flex flex-col overflow-hidden animate-[shelfFadeIn_0.36s_cubic-bezier(0.22,1,0.36,1)]">
-      {/* Minimal Top Bar */}
-      <header className="h-16 shrink-0 px-8 flex items-center justify-between">
+      {/* Minimal Top Bar with safe-area top breathing room */}
+      <header className="shrink-0 pt-[max(1rem,env(safe-area-inset-top))] pb-3 px-5 sm:px-8 flex items-center justify-between gap-2">
         <button
           onClick={onClose}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/80 backdrop-blur-xl border border-black/[0.06] text-[13px] font-medium text-[#1D1D1F] hover:bg-white transition shadow-xs"
+          className="tactile-pill flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/90 border border-black/[0.06] text-[13px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 stroke-[2.1] shrink-0" />
           返回
         </button>
 
-        <h1 className="text-[15px] font-semibold tracking-wide text-[#1D1D1F]">书架</h1>
+        <h1 className="text-[15px] font-semibold tracking-wide text-[#1D1D1F] whitespace-nowrap">书架</h1>
 
         <button
           onClick={onCreateNew}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] text-white text-[12.5px] font-medium hover:bg-[#333336] transition shadow-xs"
+          className="tactile-dark-btn flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] text-white text-[13px] font-semibold whitespace-nowrap shrink-0"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4 stroke-[2.1] shrink-0" />
           新建杂志
         </button>
       </header>

@@ -554,7 +554,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             Aa
                           </span>
                           <span
-                            className="text-[12px] font-medium"
+                            className="text-[12px] font-medium whitespace-nowrap"
                             style={{ color: t.ink, opacity: 0.85 }}
                           >
                             {t.name}
@@ -610,7 +610,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             haptic('light');
                             onApplyPreset(preset.id);
                           }}
-                          className={`tactile-card px-3 py-2.5 rounded-xl border text-center text-[13px] font-medium ${
+                          className={`tactile-card px-3 py-2.5 rounded-xl border text-center text-[13px] font-medium whitespace-nowrap ${
                             active
                               ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
                               : 'border-black/[0.08] bg-white text-[#1D1D1F]'
@@ -811,7 +811,7 @@ const PhotoInspector: React.FC<{
             <button
               key={f.id}
               onClick={() => onChange({ frame: f.id })}
-              className={`py-1.5 rounded-lg text-[12px] border transition ${
+              className={`py-1.5 rounded-lg text-[12px] border whitespace-nowrap transition ${
                 el.frame === f.id
                   ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
                   : 'border-black/[0.08] bg-white text-[#1D1D1F] hover:border-black/25'
@@ -830,7 +830,7 @@ const PhotoInspector: React.FC<{
             <button
               key={f.id}
               onClick={() => onChange({ filter: f.id })}
-              className={`py-1.5 rounded-lg text-[12px] border transition ${
+              className={`py-1.5 rounded-lg text-[12px] border whitespace-nowrap transition ${
                 el.filter === f.id
                   ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
                   : 'border-black/[0.08] bg-white text-[#1D1D1F] hover:border-black/25'
@@ -1080,7 +1080,7 @@ const HandwritingInspector: React.FC<{
           <button
             key={mode}
             onClick={() => onChange({ blendMode: mode })}
-            className={`py-1.5 rounded-lg text-[11.5px] font-medium transition ${
+            className={`py-1.5 rounded-lg text-[11.5px] font-medium whitespace-nowrap transition ${
               el.blendMode === mode
                 ? 'bg-white text-[#1D1D1F] shadow-xs'
                 : 'text-[#6E6E73]'

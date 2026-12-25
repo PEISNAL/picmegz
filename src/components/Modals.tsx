@@ -608,12 +608,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
-          <div className="flex items-center justify-between gap-4 p-3 rounded-2xl bg-[#F5F5F7]">
-            <span className="text-[13px] font-medium text-[#6E6E73] pl-1">
-              {outW} × {outH} px
+        <div className="p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3.5 rounded-2xl bg-[#F5F5F7]">
+            <span className="text-[13px] font-medium text-[#6E6E73] whitespace-nowrap shrink-0 pl-0.5">
+              输出尺寸 · {outW} × {outH} px
             </span>
-            <div className="flex items-center gap-1 p-1 rounded-full bg-black/[0.06]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-black/[0.06] shrink-0">
               {[
                 { val: 1.5, label: '标准' },
                 { val: 2, label: '高清' },
@@ -625,7 +625,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     haptic('tick');
                     setScale(opt.val);
                   }}
-                  className={`px-3.5 py-1 rounded-full text-[12.5px] font-medium transition-all ${
+                  className={`px-3 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition-all ${
                     scale === opt.val
                       ? 'bg-white text-[#1D1D1F] shadow-xs'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -654,15 +654,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   })
                 )
               }
-              className="group tactile-card flex items-center justify-between px-4 py-3.5 rounded-2xl border border-black/[0.08] bg-white text-left disabled:opacity-50"
+              className="group tactile-card flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border border-black/[0.08] bg-white text-left disabled:opacity-50"
             >
-              <div className="flex items-center gap-3">
-                <FileImage className="w-4 h-4 text-[#1D1D1F] transition-transform duration-300 group-hover:scale-110" />
-                <span className="text-[13.5px] font-medium text-[#1D1D1F]">
+              <div className="flex items-center gap-3 min-w-0">
+                <FileImage className="w-4 h-4 shrink-0 text-[#1D1D1F] transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[13.5px] font-medium text-[#1D1D1F] whitespace-nowrap">
                   导出当前页图片 (PNG)
                 </span>
               </div>
-              <Download className="w-4 h-4 text-[#86868B] transition-transform duration-300 group-hover:translate-y-0.5" />
+              <Download className="w-4 h-4 shrink-0 text-[#86868B] transition-transform duration-300 group-hover:translate-y-0.5" />
             </button>
 
             <button
@@ -677,15 +677,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   })
                 )
               }
-              className="group tactile-card flex items-center justify-between px-4 py-3.5 rounded-2xl border border-black/[0.08] bg-white text-left disabled:opacity-50"
+              className="group tactile-card flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border border-black/[0.08] bg-white text-left disabled:opacity-50"
             >
-              <div className="flex items-center gap-3">
-                <FileArchive className="w-4 h-4 text-[#1D1D1F] transition-transform duration-300 group-hover:scale-110" />
-                <span className="text-[13.5px] font-medium text-[#1D1D1F]">
+              <div className="flex items-center gap-3 min-w-0">
+                <FileArchive className="w-4 h-4 shrink-0 text-[#1D1D1F] transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[13.5px] font-medium text-[#1D1D1F] whitespace-nowrap">
                   导出全部页面图片 (ZIP)
                 </span>
               </div>
-              <Download className="w-4 h-4 text-[#86868B] transition-transform duration-300 group-hover:translate-y-0.5" />
+              <Download className="w-4 h-4 shrink-0 text-[#86868B] transition-transform duration-300 group-hover:translate-y-0.5" />
             </button>
 
             {magazine.pages.length >= 2 && (
@@ -702,15 +702,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     exportSpreadImage(magazine, leftIdx, { scale, includePaperTexture })
                   );
                 }}
-                className="group tactile-card flex items-center justify-between px-4 py-3.5 rounded-2xl border border-black/[0.08] bg-white text-left disabled:opacity-50"
+                className="group tactile-card flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border border-black/[0.08] bg-white text-left disabled:opacity-50"
               >
-                <div className="flex items-center gap-3">
-                  <Layers className="w-4 h-4 text-[#1D1D1F] transition-transform duration-300 group-hover:scale-110" />
-                  <span className="text-[13.5px] font-medium text-[#1D1D1F]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Layers className="w-4 h-4 shrink-0 text-[#1D1D1F] transition-transform duration-300 group-hover:scale-110" />
+                  <span className="text-[13.5px] font-medium text-[#1D1D1F] whitespace-nowrap">
                     导出双页跨页图 (PNG)
                   </span>
                 </div>
-                <Download className="w-4 h-4 text-[#86868B] transition-transform duration-300 group-hover:translate-y-0.5" />
+                <Download className="w-4 h-4 shrink-0 text-[#86868B] transition-transform duration-300 group-hover:translate-y-0.5" />
               </button>
             )}
 
@@ -725,13 +725,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   })
                 )
               }
-              className="group tactile-dark-btn flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[#1D1D1F] text-white text-left disabled:opacity-50"
+              className="group tactile-dark-btn flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-[#1D1D1F] text-white text-left disabled:opacity-50"
             >
-              <div className="flex items-center gap-3">
-                <FileText className="w-4 h-4 text-white transition-transform duration-300 group-hover:scale-110" />
-                <span className="text-[13.5px] font-medium">导出完整 PDF</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <FileText className="w-4 h-4 shrink-0 text-white transition-transform duration-300 group-hover:scale-110" />
+                <span className="text-[13.5px] font-medium whitespace-nowrap">导出完整 PDF</span>
               </div>
-              <Download className="w-4 h-4 text-white/75 transition-transform duration-300 group-hover:translate-y-0.5" />
+              <Download className="w-4 h-4 shrink-0 text-white/75 transition-transform duration-300 group-hover:translate-y-0.5" />
             </button>
           </div>
 

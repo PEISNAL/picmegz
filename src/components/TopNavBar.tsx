@@ -44,7 +44,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
     <header
       className={`shrink-0 flex items-center justify-between gap-2 border-b border-black/[0.05] z-40 select-none overflow-x-auto no-scrollbar ${
         isMobile
-          ? 'h-[68px] px-3.5 bg-[#F5F5F7]'
+          ? 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-3.5 bg-[#F5F5F7]'
           : 'h-[62px] px-3 sm:px-5 bg-[#F5F5F7]/85 backdrop-blur-2xl'
       }`}
     >
@@ -112,12 +112,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         <button
           onClick={() => onChangeMode('reader3d')}
           className={`group relative z-10 flex items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 ${
-            isMobile ? 'h-9 px-3.5 text-[13.5px]' : 'h-8 px-3.5 sm:px-4 text-[12.5px]'
+            isMobile ? 'h-8 px-3 text-[13px]' : 'h-8 px-3.5 sm:px-4 text-[12.5px]'
           } ${!isEditor ? 'text-[#1D1D1F]' : 'text-[#6E6E73] hover:text-[#1D1D1F]'}`}
         >
           <BookOpen
             className={`shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:-rotate-6 ${
-              isMobile ? 'w-4 h-4 stroke-[2.15]' : 'w-3.5 h-3.5 stroke-[2]'
+              isMobile ? 'w-3.5 h-3.5 stroke-[2.15]' : 'w-3.5 h-3.5 stroke-[2]'
             }`}
           />
           <span>{isMobile ? '3D 预览' : '3D 翻页预览'}</span>
@@ -126,12 +126,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         <button
           onClick={() => onChangeMode('editor')}
           className={`group relative z-10 flex items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 ${
-            isMobile ? 'h-9 px-3.5 text-[13.5px]' : 'h-8 px-3.5 sm:px-4 text-[12.5px]'
+            isMobile ? 'h-8 px-3 text-[13px]' : 'h-8 px-3.5 sm:px-4 text-[12.5px]'
           } ${isEditor ? 'text-[#1D1D1F]' : 'text-[#6E6E73] hover:text-[#1D1D1F]'}`}
         >
           <SlidersHorizontal
             className={`shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:rotate-6 ${
-              isMobile ? 'w-4 h-4 stroke-[2.15]' : 'w-3.5 h-3.5 stroke-[2]'
+              isMobile ? 'w-3.5 h-3.5 stroke-[2.15]' : 'w-3.5 h-3.5 stroke-[2]'
             }`}
           />
           <span>{isMobile ? '编辑' : '排版编辑'}</span>
