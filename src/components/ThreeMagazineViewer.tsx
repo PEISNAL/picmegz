@@ -626,13 +626,13 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       bookGroup.rotation.y = mouseCurrent.x * (isSinglePageRef.current ? 0.05 : 0.095);
       bookGroup.rotation.x = -0.05 - mouseCurrent.y * (isSinglePageRef.current ? 0.03 : 0.055);
 
-      // Camera zoom: in mobile single-page mode, dynamically fit the single page generously to the portrait viewport
+      // Camera zoom: in mobile single-page mode, fill the portrait screen generously (~88%)
       let baseZ = curSpread === 0 || curSpread === totalLeaves ? 5.65 : 6.75;
       if (isSinglePageRef.current) {
         const vFovRad = (camera.fov * Math.PI) / 180;
         const tanHalfV = Math.tan(vFovRad / 2);
-        const fitH = (pageH * 0.64) / tanHalfV;
-        const fitW = (pageW * 0.6) / (tanHalfV * Math.max(0.35, camera.aspect));
+        const fitH = (pageH * 0.56) / tanHalfV;
+        const fitW = (pageW * 0.54) / (tanHalfV * Math.max(0.35, camera.aspect));
         baseZ = Math.max(fitH, fitW);
       }
       const targetZ = isZoomedRef.current ? baseZ * 0.8 : baseZ;
@@ -697,8 +697,8 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
 
       {/* Floating Apple-style minimal bottom dock */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/80 backdrop-blur-2xl border border-black/[0.06] shadow-[0_12px_36px_rgba(0,0,0,0.08)] whitespace-nowrap shrink-0 ${
-          deviceMode === 'mobile' ? 'bottom-20' : 'bottom-7'
+        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/85 backdrop-blur-2xl border border-black/[0.06] shadow-[0_12px_36px_rgba(0,0,0,0.08)] whitespace-nowrap shrink-0 ${
+          deviceMode === 'mobile' ? 'bottom-16' : 'bottom-7'
         }`}
       >
         <button

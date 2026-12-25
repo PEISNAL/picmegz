@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Copy, ImagePlus, RotateCw, Trash2 } from 'lucide-react';
-import { haptic } from '../utils/haptics';
 import {
   AspectRatio,
   HandwritingElement,
@@ -11,6 +10,7 @@ import {
 } from '../types/magazine';
 import { ASPECT_RATIO_DIMENSIONS } from '../constants/editorial';
 import { getProcessedHandwritingCanvas, isColorDark } from '../utils/pageRenderer';
+import { haptic } from '../utils/haptics';
 
 interface PageCanvasEditorProps {
   page: MagazinePage;
@@ -23,6 +23,20 @@ interface PageCanvasEditorProps {
   onDuplicateElement?: (id: string) => void;
   onUploadPhotoForSlot: (slotId: string, file: File) => void;
   onDropFiles: (files: FileList) => void;
+}
+
+interface SnapGuideLine {
+  pos: number;
+  kind: 'center' | 'edge';
+}
+
+interface LiveGeom {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotation: number;
 }
 
 /** Live preview component for iPad handwriting with real-time white-bg removal & tinting */
@@ -61,6 +75,115 @@ const HandwritingPreview: React.FC<{ el: HandwritingElement }> = ({ el }) => {
   );
 };
 
+/** Auto-expands text element height/width so text is NEVER clipped by a smaller box */
+const AutoFitTextBox: React.FC<{
+  el: TextElement;
+  scaleFactor: number;
+  stageSize: { w: number; h: number };
+  isEditing: boolean;
+  onFinishEdit: () => void;
+  onUpdateContent: (content: string) => void;
+  onAutoResize: (patch: Partial<PageElement>) => void;
+}> = ({
+  el,
+  scaleFactor,
+  stageSize,
+  isEditing,
+  onFinishEdit,
+  onUpdateContent,
+  onAutoResize,
+}) => {
+  const measureRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const node = measureRef.current;
+    if (!node || stageSize.h <= 0 || stageSize.w <= 0) return;
+
+    const padPx = 8 * scaleFactor;
+    if (el.writingMode === 'horizontal') {
+      const neededH = node.scrollHeight + padPx;
+      const neededHPct = Math.min(96, Math.ceil(((neededH / stageSize.h) * 100) * 10) / 10);
+      if (neededHPct > el.h + 0.6) {
+        onAutoResize({ h: neededHPct });
+      }
+    } else {
+      const neededW = node.scrollWidth + padPx;
+      const neededWPct = Math.min(96, Math.ceil(((neededW / stageSize.w) * 100) * 10) / 10);
+      if (neededWPct > el.w + 0.6) {
+        onAutoResize({ w: neededWPct });
+      }
+    }
+  }, [
+    el.content,
+    el.fontSize,
+    el.fontFamily,
+    el.fontWeight,
+    el.lineHeight,
+    el.letterSpacing,
+    el.writingMode,
+    el.w,
+    el.h,
+    scaleFactor,
+    stageSize.w,
+    stageSize.h,
+    onAutoResize,
+  ]);
+
+  const textStyle: React.CSSProperties = {
+    fontFamily: el.fontFamily,
+    fontSize: `${el.fontSize * scaleFactor}px`,
+    fontWeight: el.fontWeight,
+    fontStyle: el.fontStyle,
+    color: el.color,
+    textAlign: el.textAlign,
+    lineHeight: el.lineHeight,
+    letterSpacing: `${el.letterSpacing}em`,
+    textTransform: el.uppercase ? 'uppercase' : 'none',
+    writingMode: el.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
+  };
+
+  return (
+    <div
+      className="w-full min-h-full relative"
+      style={{
+        backgroundColor:
+          el.backgroundColor === 'transparent' ? 'transparent' : el.backgroundColor,
+        borderRadius: `${4 * scaleFactor}px`,
+        padding: `${4 * scaleFactor}px`,
+      }}
+    >
+      {/* Hidden mirror for accurate height/width measurement even during textarea editing */}
+      <div
+        ref={measureRef}
+        aria-hidden
+        className="invisible pointer-events-none absolute inset-x-0 top-0 whitespace-pre-wrap break-words"
+        style={{ ...textStyle, padding: `${4 * scaleFactor}px` }}
+      >
+        {(el.content || ' ') + '\n'}
+      </div>
+
+      {isEditing ? (
+        <textarea
+          autoFocus
+          value={el.content}
+          onChange={(e) => onUpdateContent(e.target.value)}
+          onPointerDown={(e) => e.stopPropagation()}
+          onBlur={onFinishEdit}
+          className="w-full h-full min-h-full resize-none bg-transparent outline-none overflow-hidden"
+          style={textStyle}
+        />
+      ) : (
+        <div
+          className="w-full min-h-full whitespace-pre-wrap break-words pointer-events-none"
+          style={textStyle}
+        >
+          {el.content}
+        </div>
+      )}
+    </div>
+  );
+};
+
 function getPhotoFilterCss(filter: PhotoElement['filter']): string {
   switch (filter) {
     case 'bw':
@@ -74,11 +197,6 @@ function getPhotoFilterCss(filter: PhotoElement['filter']): string {
     default:
       return 'none';
   }
-}
-
-interface SnapGuideLine {
-  pos: number;
-  kind: 'center' | 'edge';
 }
 
 export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
@@ -100,6 +218,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
 
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 480, h: 640 });
+  const [liveGeom, setLiveGeom] = useState<LiveGeom | null>(null);
   const [snapGuides, setSnapGuides] = useState<{
     x: SnapGuideLine | null;
     y: SnapGuideLine | null;
@@ -145,6 +264,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
     }
   }, [selectedId, editingTextId]);
 
+  /** Silky-smooth 60/120fps drag: updates local rAF liveGeom during move, commits once on pointerup */
   const startDrag = (e: React.PointerEvent, el: PageElement) => {
     if (editingTextId === el.id) return;
     e.stopPropagation();
@@ -160,12 +280,32 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
     const origY = el.y;
 
     const otherElements = page.elements.filter((other) => other.id !== el.id);
+    let latest: LiveGeom = {
+      id: el.id,
+      x: el.x,
+      y: el.y,
+      w: el.w,
+      h: el.h,
+      rotation: el.rotation,
+    };
+    let latestGuides: { x: SnapGuideLine | null; y: SnapGuideLine | null } = { x: null, y: null };
+    let rafId = 0;
+    let moved = false;
+
+    const flush = () => {
+      rafId = 0;
+      setLiveGeom({ ...latest });
+      setSnapGuides(latestGuides);
+    };
 
     const onMove = (ev: PointerEvent) => {
-      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
-      const dyPct = ((ev.clientY - startY) / rect.height) * 100;
-      let nextX = origX + dxPct;
-      let nextY = origY + dyPct;
+      const dxPx = ev.clientX - startX;
+      const dyPx = ev.clientY - startY;
+      if (!moved && Math.abs(dxPx) < 2 && Math.abs(dyPx) < 2) return;
+      moved = true;
+
+      let nextX = origX + (dxPx / rect.width) * 100;
+      let nextY = origY + (dyPx / rect.height) * 100;
 
       // Smart Keynote / PPT alignment snapping (page center axes, margins, and sibling elements)
       const snapThreshold = 1.4;
@@ -235,27 +375,38 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
       }
       nextY = snappedY;
 
-      setSnapGuides({ x: guideX, y: guideY });
-      onUpdateElement(el.id, {
+      latest = {
+        ...latest,
         x: Math.round(nextX * 100) / 100,
         y: Math.round(nextY * 100) / 100,
-      });
+      };
+      latestGuides = { x: guideX, y: guideY };
+
+      if (!rafId) rafId = requestAnimationFrame(flush);
     };
 
     const onUp = () => {
+      if (rafId) cancelAnimationFrame(rafId);
       setSnapGuides({ x: null, y: null });
+      setLiveGeom(null);
+      if (moved) {
+        onUpdateElement(el.id, { x: latest.x, y: latest.y });
+      }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
+  /** Silky-smooth 60/120fps edge-midpoint resize (ONLY n/s/e/w middle handles) */
   const startResize = (
     e: React.PointerEvent,
     el: PageElement,
-    handle: 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
+    handle: 'n' | 's' | 'e' | 'w'
   ) => {
     e.stopPropagation();
     e.preventDefault();
@@ -267,9 +418,26 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
     const startX = e.clientX;
     const startY = e.clientY;
     const { x: origX, y: origY, w: origW, h: origH } = el;
-    const minSize = 4;
+    const minSize = 6;
+
+    let latest: LiveGeom = {
+      id: el.id,
+      x: origX,
+      y: origY,
+      w: origW,
+      h: origH,
+      rotation: el.rotation,
+    };
+    let rafId = 0;
+    let changed = false;
+
+    const flush = () => {
+      rafId = 0;
+      setLiveGeom({ ...latest });
+    };
 
     const onMove = (ev: PointerEvent) => {
+      changed = true;
       const dx = ((ev.clientX - startX) / rect.width) * 100;
       const dy = ((ev.clientY - startY) / rect.height) * 100;
 
@@ -278,40 +446,52 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
       let w = origW;
       let h = origH;
 
-      if (handle.includes('e')) {
+      if (handle === 'e') {
         w = Math.max(minSize, origW + dx);
-      }
-      if (handle.includes('s')) {
+      } else if (handle === 's') {
         h = Math.max(minSize, origH + dy);
-      }
-      if (handle.includes('w')) {
+      } else if (handle === 'w') {
         const nextW = Math.max(minSize, origW - dx);
         x = origX + (origW - nextW);
         w = nextW;
-      }
-      if (handle.includes('n')) {
+      } else if (handle === 'n') {
         const nextH = Math.max(minSize, origH - dy);
         y = origY + (origH - nextH);
         h = nextH;
       }
 
-      onUpdateElement(el.id, {
+      latest = {
+        ...latest,
         x: Math.round(x * 100) / 100,
         y: Math.round(y * 100) / 100,
         w: Math.round(w * 100) / 100,
         h: Math.round(h * 100) / 100,
-      });
+      };
+      if (!rafId) rafId = requestAnimationFrame(flush);
     };
 
     const onUp = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      setLiveGeom(null);
+      if (changed) {
+        onUpdateElement(el.id, {
+          x: latest.x,
+          y: latest.y,
+          w: latest.w,
+          h: latest.h,
+        });
+      }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
+  /** Silky-smooth rAF rotation */
   const startRotate = (e: React.PointerEvent, el: PageElement) => {
     e.stopPropagation();
     e.preventDefault();
@@ -322,23 +502,47 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
     const cx = rect.left + ((el.x + el.w / 2) / 100) * rect.width;
     const cy = rect.top + ((el.y + el.h / 2) / 100) * rect.height;
 
+    let latest: LiveGeom = {
+      id: el.id,
+      x: el.x,
+      y: el.y,
+      w: el.w,
+      h: el.h,
+      rotation: el.rotation,
+    };
+    let rafId = 0;
+    let changed = false;
+
+    const flush = () => {
+      rafId = 0;
+      setLiveGeom({ ...latest });
+    };
+
     const onMove = (ev: PointerEvent) => {
+      changed = true;
       const angle = (Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180) / Math.PI + 90;
-      // Snap gently to 0 / 90 / -90 / 180
       let snapped = Math.round(angle);
       if (Math.abs(snapped) <= 3) snapped = 0;
       else if (Math.abs(snapped - 90) <= 3) snapped = 90;
       else if (Math.abs(snapped + 90) <= 3) snapped = -90;
-      onUpdateElement(el.id, { rotation: snapped });
+      latest = { ...latest, rotation: snapped };
+      if (!rafId) rafId = requestAnimationFrame(flush);
     };
 
     const onUp = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      setLiveGeom(null);
+      if (changed) {
+        onUpdateElement(el.id, { rotation: latest.rotation });
+      }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const sortedElements = [...page.elements].sort((a, b) => a.zIndex - b.zIndex);
@@ -347,7 +551,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
   return (
     <div
       ref={wrapperRef}
-      className="relative w-full h-full flex items-center justify-center p-5 md:p-9 overflow-hidden select-none"
+      className="relative w-full h-full flex items-center justify-center p-2.5 sm:p-5 md:p-9 overflow-hidden select-none"
       onPointerDown={() => {
         onSelect(null);
         setEditingTextId(null);
@@ -431,17 +635,6 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
           />
         )}
 
-        {/* Subtle binding edge shadow for tactile magazine feel */}
-        {page.kind !== 'cover' && (
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 w-6 z-30"
-            style={{
-              background:
-                'linear-gradient(to right, rgba(0,0,0,0.055), rgba(0,0,0,0.01) 50%, transparent)',
-            }}
-          />
-        )}
-
         {/* Smart Alignment Guides (Keynote / PPT style — only shown while dragging near axes) */}
         {snapGuides.x !== null && (
           <div
@@ -486,6 +679,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
         {sortedElements.map((el) => {
           const isSelected = el.id === selectedId;
           const isEditing = el.id === editingTextId;
+          const activeGeom = liveGeom && liveGeom.id === el.id ? liveGeom : el;
 
           return (
             <div
@@ -501,17 +695,18 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                   slotFileInputRef.current?.click();
                 }
               }}
-              className={`absolute group ${
+              className={`absolute group touch-none ${
                 el.locked ? 'cursor-default' : isEditing ? 'cursor-text' : 'cursor-move'
               }`}
               style={{
-                left: `${el.x}%`,
-                top: `${el.y}%`,
-                width: `${el.w}%`,
-                height: `${el.h}%`,
-                transform: `rotate(${el.rotation}deg)`,
-                zIndex: el.zIndex,
+                left: `${activeGeom.x}%`,
+                top: `${activeGeom.y}%`,
+                width: `${activeGeom.w}%`,
+                height: `${activeGeom.h}%`,
+                transform: `rotate(${activeGeom.rotation}deg)`,
+                zIndex: isSelected ? Math.max(el.zIndex, 35) : el.zIndex,
                 opacity: el.opacity,
+                willChange: liveGeom?.id === el.id ? 'left, top, width, height, transform' : 'auto',
               }}
             >
               {/* PHOTO ELEMENT */}
@@ -567,7 +762,6 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                           : 'bg-black/[0.028] hover:bg-black/[0.048] border border-black/[0.14]'
                       }`}
                     >
-                      {/* 4 subtle architectural viewfinder corner ticks */}
                       <span
                         className={`pointer-events-none absolute top-3 left-3 w-3.5 h-3.5 border-t border-l ${
                           darkBg ? 'border-white/35' : 'border-black/30'
@@ -589,10 +783,11 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                         }`}
                       />
 
-                      {/* Minimal center crosshair / hover upload */}
                       <div
                         className={`flex flex-col items-center gap-1.5 transition-opacity ${
-                          darkBg ? 'text-white/40 group-hover/slot:text-white/75' : 'text-black/30 group-hover/slot:text-black/65'
+                          darkBg
+                            ? 'text-white/40 group-hover/slot:text-white/75'
+                            : 'text-black/30 group-hover/slot:text-black/65'
                         }`}
                       >
                         <ImagePlus className="w-5 h-5 stroke-[1.3]" />
@@ -602,58 +797,17 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                 </div>
               )}
 
-              {/* TEXT ELEMENT */}
+              {/* TEXT ELEMENT (auto-fits text height/width, never clipped) */}
               {el.type === 'text' && (
-                <div
-                  className="w-full h-full overflow-hidden"
-                  style={{
-                    backgroundColor:
-                      el.backgroundColor === 'transparent' ? 'transparent' : el.backgroundColor,
-                    borderRadius: `${4 * scaleFactor}px`,
-                    padding: `${4 * scaleFactor}px`,
-                  }}
-                >
-                  {isEditing ? (
-                    <textarea
-                      autoFocus
-                      value={el.content}
-                      onChange={(e) => onUpdateElement(el.id, { content: e.target.value })}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onBlur={() => setEditingTextId(null)}
-                      className="w-full h-full resize-none bg-transparent outline-none"
-                      style={{
-                        fontFamily: el.fontFamily,
-                        fontSize: `${el.fontSize * scaleFactor}px`,
-                        fontWeight: el.fontWeight,
-                        fontStyle: el.fontStyle,
-                        color: el.color,
-                        textAlign: el.textAlign,
-                        lineHeight: el.lineHeight,
-                        letterSpacing: `${el.letterSpacing}em`,
-                        textTransform: el.uppercase ? 'uppercase' : 'none',
-                        writingMode: el.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className="w-full h-full whitespace-pre-wrap break-words pointer-events-none"
-                      style={{
-                        fontFamily: el.fontFamily,
-                        fontSize: `${el.fontSize * scaleFactor}px`,
-                        fontWeight: el.fontWeight,
-                        fontStyle: el.fontStyle,
-                        color: el.color,
-                        textAlign: el.textAlign,
-                        lineHeight: el.lineHeight,
-                        letterSpacing: `${el.letterSpacing}em`,
-                        textTransform: el.uppercase ? 'uppercase' : 'none',
-                        writingMode: el.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb',
-                      }}
-                    >
-                      {el.content}
-                    </div>
-                  )}
-                </div>
+                <AutoFitTextBox
+                  el={el}
+                  scaleFactor={scaleFactor}
+                  stageSize={stageSize}
+                  isEditing={isEditing}
+                  onFinishEdit={() => setEditingTextId(null)}
+                  onUpdateContent={(content) => onUpdateElement(el.id, { content })}
+                  onAutoResize={(patch) => onUpdateElement(el.id, patch)}
+                />
               )}
 
               {/* IPAD HANDWRITING ELEMENT */}
@@ -668,7 +822,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                 <div className="pointer-events-none absolute inset-0 border border-transparent group-hover:border-[#0071E3]/45 transition-colors" />
               )}
 
-              {/* Selection Ring + Floating Quick-Action Bar (Rotate / Duplicate / Delete) + Resize Handles */}
+              {/* Selection Ring + Floating Quick-Action Pill + ONLY 4 Edge-Midpoint Resize Handles */}
               {isSelected && !isEditing && (
                 <>
                   <div className="pointer-events-none absolute inset-0 ring-1.5 ring-[#0071E3]" />
@@ -677,13 +831,13 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                   <div
                     onPointerDown={(e) => e.stopPropagation()}
                     className={`absolute left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/95 backdrop-blur-xl border border-black/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.14)] whitespace-nowrap ${
-                      el.y < 12 ? '-bottom-11' : '-top-11'
+                      activeGeom.y < 14 ? '-bottom-11' : '-top-11'
                     }`}
                   >
                     <button
                       type="button"
                       onPointerDown={(e) => startRotate(e, el)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition cursor-grab"
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-[#1D1D1F] hover:bg-black/[0.06] active:scale-95 transition cursor-grab touch-none"
                       title="拖动旋转"
                     >
                       <RotateCw className="w-3.5 h-3.5" />
@@ -724,41 +878,29 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
                     )}
                   </div>
 
-                  {/* 4 Corner Handles */}
-                  {(['nw', 'ne', 'sw', 'se'] as const).map((h) => {
-                    const posClass =
-                      h === 'nw'
-                        ? '-top-1.5 -left-1.5 cursor-nwse-resize'
-                        : h === 'ne'
-                          ? '-top-1.5 -right-1.5 cursor-nesw-resize'
-                          : h === 'sw'
-                            ? '-bottom-1.5 -left-1.5 cursor-nesw-resize'
-                            : '-bottom-1.5 -right-1.5 cursor-nwse-resize';
-                    return (
-                      <div
-                        key={h}
-                        onPointerDown={(e) => startResize(e, el, h)}
-                        className={`absolute w-3 h-3 rounded-full bg-white border-2 border-[#0071E3] shadow-xs ${posClass}`}
-                      />
-                    );
-                  })}
-
-                  {/* 4 Edge Handles */}
+                  {/* ONLY 4 Edge-Midpoint Resize Handles (everywhere else drags the whole box smoothly) */}
                   {(['n', 's', 'e', 'w'] as const).map((h) => {
+                    const isHorizontal = h === 'n' || h === 's';
                     const posClass =
                       h === 'n'
-                        ? '-top-1 left-1/2 -translate-x-1/2 w-5 h-2 cursor-ns-resize'
+                        ? '-top-3 left-1/2 -translate-x-1/2 w-12 h-6 cursor-ns-resize'
                         : h === 's'
-                          ? '-bottom-1 left-1/2 -translate-x-1/2 w-5 h-2 cursor-ns-resize'
+                          ? '-bottom-3 left-1/2 -translate-x-1/2 w-12 h-6 cursor-ns-resize'
                           : h === 'e'
-                            ? 'top-1/2 -right-1 -translate-y-1/2 w-2 h-5 cursor-ew-resize'
-                            : 'top-1/2 -left-1 -translate-y-1/2 w-2 h-5 cursor-ew-resize';
+                            ? 'top-1/2 -right-3 -translate-y-1/2 w-6 h-12 cursor-ew-resize'
+                            : 'top-1/2 -left-3 -translate-y-1/2 w-6 h-12 cursor-ew-resize';
                     return (
                       <div
                         key={h}
                         onPointerDown={(e) => startResize(e, el, h)}
-                        className={`absolute rounded-full bg-white border border-[#0071E3] shadow-xs ${posClass}`}
-                      />
+                        className={`absolute flex items-center justify-center touch-none ${posClass}`}
+                      >
+                        <span
+                          className={`rounded-full bg-white border-2 border-[#0071E3] shadow-sm ${
+                            isHorizontal ? 'w-7 h-2.5' : 'w-2.5 h-7'
+                          }`}
+                        />
+                      </div>
                     );
                   })}
                 </>
@@ -783,7 +925,7 @@ export const PageCanvasEditor: React.FC<PageCanvasEditorProps> = ({
 
       {/* Subtle drop overlay hint */}
       {isDragOver && (
-        <div className="pointer-events-none absolute inset-6 rounded-3xl border-2 border-dashed border-[#0071E3] bg-[#0071E3]/5 flex items-center justify-center z-50">
+        <div className="pointer-events-none absolute inset-4 rounded-3xl border-2 border-dashed border-[#0071E3] bg-[#0071E3]/5 flex items-center justify-center z-50">
           <div className="px-5 py-2.5 rounded-full bg-white/95 shadow-lg text-sm font-medium text-[#0071E3]">
             松开即可将照片添加到当前页面
           </div>

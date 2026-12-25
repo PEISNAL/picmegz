@@ -687,25 +687,34 @@ export function App() {
               </main>
 
               {/* Mobile Bottom Action Bar */}
-              <div className="shrink-0 h-14 px-3 bg-white/90 backdrop-blur-2xl border-t border-black/[0.06] flex items-center justify-between gap-2">
+              <div className="shrink-0 px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] bg-white/90 backdrop-blur-2xl border-t border-black/[0.06] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <button
-                    onClick={() => photoInputRef.current?.click()}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.05] text-[12px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0 active:scale-95 transition"
+                    onClick={() => {
+                      haptic('tick');
+                      photoInputRef.current?.click();
+                    }}
+                    className="tactile-pill flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white border border-black/[0.07] text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0"
                   >
                     <ImagePlus className="w-3.5 h-3.5" />
                     照片
                   </button>
                   <button
-                    onClick={handleAddText}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.05] text-[12px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0 active:scale-95 transition"
+                    onClick={() => {
+                      haptic('tick');
+                      handleAddText();
+                    }}
+                    className="tactile-pill flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white border border-black/[0.07] text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0"
                   >
                     <Type className="w-3.5 h-3.5" />
                     文字
                   </button>
                   <button
-                    onClick={() => handwritingInputRef.current?.click()}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.05] text-[12px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0 active:scale-95 transition"
+                    onClick={() => {
+                      haptic('tick');
+                      handwritingInputRef.current?.click();
+                    }}
+                    className="tactile-pill flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white border border-black/[0.07] text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap shrink-0"
                   >
                     <PenTool className="w-3.5 h-3.5" />
                     手写
@@ -713,8 +722,11 @@ export function App() {
                 </div>
 
                 <button
-                  onClick={() => setMobileInspectorOpen(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1D1D1F] text-white text-[12px] font-medium whitespace-nowrap shrink-0 active:scale-95 transition"
+                  onClick={() => {
+                    haptic('light');
+                    setMobileInspectorOpen(true);
+                  }}
+                  className="tactile-dark-btn flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1D1D1F] text-white text-[13px] font-medium whitespace-nowrap shrink-0"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   样式
