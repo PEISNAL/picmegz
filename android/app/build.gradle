@@ -10,11 +10,19 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     namespace = "com.picmegz.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    signingConfigs {
+        picmegz {
+            storeFile file("picmegz.keystore")
+            storePassword "picmegz2026"
+            keyAlias "picmegz"
+            keyPassword "picmegz2026"
+        }
+    }
     defaultConfig {
         applicationId "com.picmegz.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (System.getenv("GITHUB_RUN_NUMBER") ? Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER")) + 10 : 10)
-        versionName "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: '1'}"
+        versionCode (System.getenv("VERSION_CODE") ?: "2").toInteger()
+        versionName "1.0.${System.getenv("VERSION_CODE") ?: "2"}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,20 +30,12 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        debug {
-            storeFile file("picmegz-debug.keystore")
-            storePassword "picmegz2026"
-            keyAlias "picmegz"
-            keyPassword "picmegz2026"
-        }
-    }
     buildTypes {
         debug {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.picmegz
         }
         release {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.picmegz
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

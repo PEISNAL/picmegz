@@ -42,7 +42,6 @@ interface InspectorPanelProps {
   className?: string;
   canDeletePage?: boolean;
   onClose?: () => void;
-  onDuplicateCurrentPage?: () => void;
   onDeleteCurrentPage?: () => void;
   onUpdatePage: (patch: Partial<MagazinePage>) => void;
   onUploadCoverBgImage: (file: File) => void;
@@ -156,7 +155,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   className = '',
   canDeletePage = false,
   onClose,
-  onDuplicateCurrentPage,
   onDeleteCurrentPage,
   onUpdatePage,
   onUploadCoverBgImage,
@@ -654,42 +652,21 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               )}
             </section>
 
-            {/* Body Page Actions: Duplicate / Delete Current Page */}
-            {page.kind === 'body' && (onDuplicateCurrentPage || onDeleteCurrentPage) && (
+            {/* Delete Current Body Page */}
+            {page.kind === 'body' && canDeletePage && onDeleteCurrentPage && (
               <section className="pt-4 border-t border-black/[0.05]">
-                <div className="flex items-center gap-2">
-                  {onDuplicateCurrentPage && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptic('light');
-                        onDuplicateCurrentPage();
-                        onClose?.();
-                      }}
-                      className="tactile-card flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-black/[0.08] bg-white text-[13px] font-medium text-[#1D1D1F] whitespace-nowrap"
-                    >
-                      <Copy className="w-3.5 h-3.5 shrink-0" />
-                      复制本页
-                    </button>
-                  )}
-                  {onDeleteCurrentPage && (
-                    <button
-                      type="button"
-                      disabled={!canDeletePage}
-                      onClick={() => {
-                        if (!canDeletePage) return;
-                        haptic('medium');
-                        onDeleteCurrentPage();
-                        onClose?.();
-                      }}
-                      className="tactile-card flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-[#FF3B30]/20 bg-[#FF3B30]/[0.08] hover:bg-[#FF3B30] text-[13px] font-medium text-[#FF3B30] hover:text-white whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
-                      title={canDeletePage ? '删除当前页面' : '至少保留一页正文'}
-                    >
-                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                      删除本页
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('medium');
+                    onDeleteCurrentPage();
+                    onClose?.();
+                  }}
+                  className="tactile-card w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#FF3B30]/20 bg-[#FF3B30]/[0.08] hover:bg-[#FF3B30] text-[13px] font-semibold text-[#FF3B30] hover:text-white whitespace-nowrap"
+                >
+                  <Trash2 className="w-4 h-4 stroke-[2.1] shrink-0" />
+                  删除本页面
+                </button>
               </section>
             )}
           </>

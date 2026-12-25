@@ -53,6 +53,14 @@ export function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
+  // Page bubble long-press reorder & quick-delete state
+  const [pageMenuIdx, setPageMenuIdx] = useState<number | null>(null);
+  const [draggingPageIdx, setDraggingPageIdx] = useState<number | null>(null);
+  const pageStripRef = useRef<HTMLDivElement | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const draggingPageIdxRef = useRef<number | null>(null);
+  const desktopDragFromRef = useRef<number | null>(null);
+
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const handwritingInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -471,9 +479,98 @@ export function App() {
       ...mag,
       pages: mag.pages.filter((_, i) => i !== idx),
     }));
-    setCurrentPageIndex(Math.max(0, idx - 1));
+    setCurrentPageIndex((prev) => {
+      if (prev === idx) return Math.max(0, idx - 1);
+      if (prev > idx) return prev - 1;
+      return prev;
+    });
     setSelectedElementId(null);
+    setPageMenuIdx(null);
   };
+
+  const handleMovePage = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx) return;
+    const fromPage = activeMagazine.pages[fromIdx];
+    const toPage = activeMagazine.pages[toIdx];
+    // Cover and Back Cover are strictly locked and cannot be reordered
+    if (!fromPage || !toPage || fromPage.kind !== 'body' || toPage.kind !== 'body') return;
+
+    updateActiveMagazine((mag) => {
+      const nextPages = [...mag.pages];
+      const [moved] = nextPages.splice(fromIdx, 1);
+      nextPages.splice(toIdx, 0, moved);
+      return { ...mag, pages: nextPages };
+    });
+    setCurrentPageIndex(toIdx);
+  };
+
+  const handlePageBubblePointerDown = (e: React.PointerEvent, idx: number, kind: MagazinePage['kind']) => {
+    if (kind !== 'body') return;
+    const startX = e.clientX;
+    let activated = false;
+
+    if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
+
+    longPressTimerRef.current = window.setTimeout(() => {
+      activated = true;
+      haptic('medium');
+      draggingPageIdxRef.current = idx;
+      setDraggingPageIdx(idx);
+      setPageMenuIdx(idx);
+      setCurrentPageIndex(idx);
+      setSelectedElementId(null);
+    }, 360);
+
+    const onMove = (ev: PointerEvent) => {
+      if (!activated) {
+        // Cancel long-press if user starts normal horizontal scrolling before 360ms
+        if (Math.abs(ev.clientX - startX) > 10 && longPressTimerRef.current) {
+          window.clearTimeout(longPressTimerRef.current);
+          longPressTimerRef.current = null;
+        }
+        return;
+      }
+
+      const strip = pageStripRef.current;
+      const curDragIdx = draggingPageIdxRef.current;
+      if (!strip || curDragIdx === null) return;
+
+      const bubbles = strip.querySelectorAll<HTMLElement>('[data-body-page-idx]');
+      for (const node of Array.from(bubbles)) {
+        const targetIdx = parseInt(node.dataset.bodyPageIdx || '-1', 10);
+        if (targetIdx < 0 || targetIdx === curDragIdx) continue;
+        const rect = node.getBoundingClientRect();
+        if (ev.clientX >= rect.left && ev.clientX <= rect.right) {
+          haptic('tick');
+          handleMovePage(curDragIdx, targetIdx);
+          draggingPageIdxRef.current = targetIdx;
+          setDraggingPageIdx(targetIdx);
+          setPageMenuIdx(targetIdx);
+          break;
+        }
+      }
+    };
+
+    const onUp = () => {
+      if (longPressTimerRef.current) {
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
+      draggingPageIdxRef.current = null;
+      setDraggingPageIdx(null);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  const canDeleteCurrentPage =
+    currentPage?.kind === 'body' &&
+    activeMagazine.pages.filter((p) => p.kind === 'body').length > 1;
 
   const handleCreateMagazine = async (config: NewMagazineConfig) => {
     const paper = PAPER_STYLES[config.paperStyle];
@@ -634,42 +731,93 @@ export function App() {
           ) : isMobile ? (
             /* ================= MOBILE STUDIO EDITOR LAYOUT ================= */
             <>
-              {/* Horizontal Page Strip */}
-              <div className="shrink-0 px-3.5 py-2.5 bg-white border-b border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
-                {activeMagazine.pages.map((p, idx) => {
-                  const active = idx === safePageIndex;
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={() => {
-                        haptic('tick');
-                        setCurrentPageIndex(idx);
-                        setSelectedElementId(null);
-                      }}
-                      className={`px-4 py-2 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition ${
-                        active
-                          ? 'bg-[#1D1D1F] text-white shadow-xs'
-                          : 'bg-black/[0.05] text-[#6E6E73] hover:text-[#1D1D1F]'
-                      }`}
-                    >
-                      {p.kind === 'cover'
-                        ? '封面'
-                        : p.kind === 'back-cover'
-                          ? '封底'
-                          : `第 ${idx} 页`}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => {
-                    haptic('light');
-                    handleAddPage();
-                  }}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-dashed border-black/25 text-[13.5px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0 hover:bg-black/[0.04] transition"
+              {/* Horizontal Page Strip — long-press body bubbles to drag-reorder or delete */}
+              <div className="relative shrink-0 bg-white border-b border-black/[0.06]">
+                <div
+                  ref={pageStripRef}
+                  className="px-3.5 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar"
                 >
-                  <Plus className="w-4 h-4 stroke-[2.2]" />
-                  加页
-                </button>
+                  {activeMagazine.pages.map((p, idx) => {
+                    const active = idx === safePageIndex;
+                    const isDragging = idx === draggingPageIdx;
+                    const isMenuTarget = idx === pageMenuIdx;
+                    const isBody = p.kind === 'body';
+
+                    return (
+                      <div key={p.id} className="relative flex items-center shrink-0">
+                        <button
+                          data-body-page-idx={isBody ? idx : undefined}
+                          onPointerDown={(e) => handlePageBubblePointerDown(e, idx, p.kind)}
+                          onClick={() => {
+                            if (draggingPageIdx !== null) return;
+                            haptic('tick');
+                            setCurrentPageIndex(idx);
+                            setSelectedElementId(null);
+                            if (pageMenuIdx !== null && pageMenuIdx !== idx) {
+                              setPageMenuIdx(null);
+                            }
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 select-none transition-all duration-200 ${
+                            isDragging
+                              ? 'scale-108 bg-[#0071E3] text-white shadow-[0_6px_18px_rgba(0,113,227,0.35)] touch-none'
+                              : active
+                                ? 'bg-[#1D1D1F] text-white shadow-xs'
+                                : 'bg-black/[0.05] text-[#6E6E73] hover:text-[#1D1D1F]'
+                          } ${isMenuTarget && !isDragging ? 'ring-2 ring-[#FF3B30]/50 ring-offset-1' : ''}`}
+                        >
+                          {p.kind === 'cover'
+                            ? '封面'
+                            : p.kind === 'back-cover'
+                              ? '封底'
+                              : `第 ${idx} 页`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <button
+                    onClick={() => {
+                      haptic('light');
+                      setPageMenuIdx(null);
+                      handleAddPage();
+                    }}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-dashed border-black/25 text-[13px] font-semibold text-[#1D1D1F] whitespace-nowrap shrink-0 hover:bg-black/[0.04] transition"
+                  >
+                    <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
+                    加页
+                  </button>
+                </div>
+
+                {/* Long-Press Quick Page Action Bar (Reorder hint + Delete button) */}
+                {pageMenuIdx !== null &&
+                  activeMagazine.pages[pageMenuIdx]?.kind === 'body' && (
+                    <div className="px-3.5 pb-2.5 flex items-center justify-between gap-2 animate-[modalPopIn_0.2s_ease-out]">
+                      <span className="text-[12px] text-[#6E6E73] whitespace-nowrap">
+                        按住「第 {pageMenuIdx} 页」左右拖动可调序
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {activeMagazine.pages.filter((pg) => pg.kind === 'body').length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('medium');
+                              handleDeletePage(pageMenuIdx);
+                            }}
+                            className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#FF3B30] text-white text-[12px] font-semibold whitespace-nowrap active:scale-95 transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 stroke-[2.2]" />
+                            删除此页
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setPageMenuIdx(null)}
+                          className="px-2.5 py-1 rounded-full bg-black/[0.06] text-[12px] font-medium text-[#1D1D1F] whitespace-nowrap"
+                        >
+                          完成
+                        </button>
+                      </div>
+                    </div>
+                  )}
               </div>
 
               {/* Center Canvas */}
@@ -751,13 +899,9 @@ export function App() {
                       className="!w-full !border-l-0 !bg-white !backdrop-blur-none"
                       page={currentPage}
                       selectedElement={selectedElement}
-                      canDeletePage={
-                        currentPage.kind === 'body' &&
-                        activeMagazine.pages.filter((pg) => pg.kind === 'body').length > 1
-                      }
-                      onDuplicateCurrentPage={() => handleDuplicatePage(safePageIndex)}
-                      onDeleteCurrentPage={() => handleDeletePage(safePageIndex)}
+                      canDeletePage={canDeleteCurrentPage}
                       onClose={() => setMobileInspectorOpen(false)}
+                      onDeleteCurrentPage={() => handleDeletePage(safePageIndex)}
                       onUpdatePage={(patch) => updateCurrentPage((p) => ({ ...p, ...patch }))}
                       onUploadCoverBgImage={handleUploadCoverBgImage}
                       onApplyCoverPalette={handleApplyCoverPalette}
@@ -807,6 +951,25 @@ export function App() {
                     return (
                       <div
                         key={p.id}
+                        draggable={p.kind === 'body'}
+                        onDragStart={() => {
+                          if (p.kind === 'body') desktopDragFromRef.current = idx;
+                        }}
+                        onDragOver={(e) => {
+                          if (p.kind === 'body' && desktopDragFromRef.current !== null) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onDrop={() => {
+                          const from = desktopDragFromRef.current;
+                          if (from !== null && p.kind === 'body' && from !== idx) {
+                            handleMovePage(from, idx);
+                          }
+                          desktopDragFromRef.current = null;
+                        }}
+                        onDragEnd={() => {
+                          desktopDragFromRef.current = null;
+                        }}
                         onClick={() => {
                           setCurrentPageIndex(idx);
                           setSelectedElementId(null);
@@ -912,11 +1075,7 @@ export function App() {
               <InspectorPanel
                 page={currentPage}
                 selectedElement={selectedElement}
-                canDeletePage={
-                  currentPage.kind === 'body' &&
-                  activeMagazine.pages.filter((pg) => pg.kind === 'body').length > 1
-                }
-                onDuplicateCurrentPage={() => handleDuplicatePage(safePageIndex)}
+                canDeletePage={canDeleteCurrentPage}
                 onDeleteCurrentPage={() => handleDeletePage(safePageIndex)}
                 onUpdatePage={(patch) => updateCurrentPage((p) => ({ ...p, ...patch }))}
                 onUploadCoverBgImage={handleUploadCoverBgImage}
