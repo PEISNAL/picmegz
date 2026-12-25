@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">picmegz</string>
+    <string name="title_activity_main">picmegz</string>
+    <string name="package_name">com.picmegz.app</string>
+    <string name="custom_url_scheme">com.picmegz.app</string>
+</resources>
