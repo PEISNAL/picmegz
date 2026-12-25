@@ -21,6 +21,7 @@ import {
 } from './constants/editorial';
 import { deleteMagazine, loadMagazines, saveMagazine } from './utils/storage';
 import { isColorDark } from './utils/pageRenderer';
+import { readAndOptimizeImage } from './utils/imageUpload';
 import { ThreeMagazineViewer } from './components/ThreeMagazineViewer';
 import { PageCanvasEditor } from './components/PageCanvasEditor';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -31,15 +32,6 @@ import { DeviceMode, DeviceModeToggle } from './components/DeviceModeToggle';
 import { haptic } from './utils/haptics';
 
 type ViewMode = 'reader3d' | 'editor';
-
-function readFileAsDataURL(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 function detectInitialDeviceMode(): DeviceMode {
   if (typeof window === 'undefined') return 'desktop';
@@ -257,7 +249,7 @@ export function App() {
     // Enforce at most 1 formal showcase photo per page: fill/replace existing photo slot if present
     const file = Array.from(files).find((f) => f.type.startsWith('image/'));
     if (!file) return;
-    const src = await readFileAsDataURL(file);
+    const src = await readAndOptimizeImage(file, { maxDim: 2048, quality: 0.9 });
 
     const existingPhoto = currentPage.elements.find((e): e is PhotoElement => e.type === 'photo');
     if (existingPhoto) {
@@ -290,7 +282,7 @@ export function App() {
   const handleAddHandwritingFile = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
-    const src = await readFileAsDataURL(file);
+    const src = await readAndOptimizeImage(file, { maxDim: 1600, preserveAlpha: true });
 
     // At most 1 handwriting image alongside 1 showcase photo (max 2 images per page)
     const existingHw = currentPage.elements.find(
@@ -324,12 +316,18 @@ export function App() {
   };
 
   const handleReplaceElementImage = async (id: string, file: File) => {
-    const src = await readFileAsDataURL(file);
+    const target = currentPage.elements.find((e) => e.id === id);
+    const isHandwriting = target?.type === 'handwriting';
+    const src = await readAndOptimizeImage(file, {
+      maxDim: isHandwriting ? 1600 : 2048,
+      preserveAlpha: isHandwriting,
+      quality: 0.9,
+    });
     handleUpdateElement(id, { src } as Partial<PageElement>);
   };
 
   const handleUploadCoverBgImage = async (file: File) => {
-    const src = await readFileAsDataURL(file);
+    const src = await readAndOptimizeImage(file, { maxDim: 2048, quality: 0.9 });
     updateCurrentPage((page) => ({
       ...page,
       coverBgImage: src,
@@ -637,7 +635,7 @@ export function App() {
             /* ================= MOBILE STUDIO EDITOR LAYOUT ================= */
             <>
               {/* Horizontal Page Strip */}
-              <div className="shrink-0 px-3.5 py-2.5 bg-white/85 backdrop-blur-xl border-b border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <div className="shrink-0 px-3.5 py-2.5 bg-white border-b border-black/[0.06] flex items-center gap-2 overflow-x-auto no-scrollbar">
                 {activeMagazine.pages.map((p, idx) => {
                   const active = idx === safePageIndex;
                   return (
@@ -691,7 +689,7 @@ export function App() {
               </main>
 
               {/* Mobile Bottom Action Bar */}
-              <div className="shrink-0 px-3.5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-white/92 backdrop-blur-2xl border-t border-black/[0.06] flex items-center justify-between gap-2">
+              <div className="shrink-0 px-3.5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-white border-t border-black/[0.06] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => {
@@ -737,10 +735,10 @@ export function App() {
                 </button>
               </div>
 
-              {/* Mobile Slide-up Inspector Sheet (roomy 72% with pinned live text preview) */}
+              {/* Mobile Slide-up Inspector Sheet (GPU-safe solid white sheet, zero nested backdrop-blur) */}
               {mobileInspectorOpen && (
                 <div
-                  className="absolute inset-0 z-50 bg-black/25 backdrop-blur-xs flex flex-col justify-end"
+                  className="absolute inset-0 z-50 bg-black/30 flex flex-col justify-end"
                   onClick={() => setMobileInspectorOpen(false)}
                 >
                   <div
@@ -748,7 +746,7 @@ export function App() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InspectorPanel
-                      className="!w-full !border-l-0"
+                      className="!w-full !border-l-0 !bg-white !backdrop-blur-none"
                       page={currentPage}
                       selectedElement={selectedElement}
                       onClose={() => setMobileInspectorOpen(false)}

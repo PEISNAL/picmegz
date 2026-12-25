@@ -23,15 +23,7 @@ import {
   exportSpreadImage,
 } from '../utils/exportUtils';
 import { haptic } from '../utils/haptics';
-
-function readFileAsDataURL(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+import { readAndOptimizeImage } from '../utils/imageUpload';
 
 /** Reusable Apple-style sliding toggle switch with haptic tick */
 export const TactileSwitch: React.FC<{
@@ -115,7 +107,7 @@ export const NewMagazineModal: React.FC<NewMagazineModalProps> = ({
   };
 
   const handleUploadPhoto = async (file: File) => {
-    const src = await readFileAsDataURL(file);
+    const src = await readAndOptimizeImage(file, { maxDim: 2048, quality: 0.9 });
     haptic('medium');
     setCoverBgImage(src);
     setCoverMode('photo');

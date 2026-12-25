@@ -42,8 +42,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
   return (
     <header
-      className={`shrink-0 flex items-center justify-between gap-2 bg-[#F5F5F7]/85 backdrop-blur-2xl border-b border-black/[0.05] z-40 select-none overflow-x-auto no-scrollbar ${
-        isMobile ? 'h-[68px] px-3.5' : 'h-[62px] px-3 sm:px-5'
+      className={`shrink-0 flex items-center justify-between gap-2 border-b border-black/[0.05] z-40 select-none overflow-x-auto no-scrollbar ${
+        isMobile
+          ? 'h-[68px] px-3.5 bg-[#F5F5F7]'
+          : 'h-[62px] px-3 sm:px-5 bg-[#F5F5F7]/85 backdrop-blur-2xl'
       }`}
     >
       {/* ================= LEFT: BOOKSHELF + MAGAZINE IDENTITY + NEW ================= */}
