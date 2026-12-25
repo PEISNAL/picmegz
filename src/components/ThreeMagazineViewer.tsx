@@ -171,11 +171,29 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
   const leavesRef = useRef<LeafVisual[]>([]);
   const dragStateRef = useRef<{
     active: boolean;
+    pointerId: number;
     startX: number;
+    startTime: number;
+    startRelX: number;
     leafIdx: number;
     direction: 'next' | 'prev' | null;
     dragDelta: number;
-  }>({ active: false, startX: 0, leafIdx: -1, direction: null, dragDelta: 0 });
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+  }>({
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    startTime: 0,
+    startRelX: 0.5,
+    leafIdx: -1,
+    direction: null,
+    dragDelta: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocityX: 0,
+  });
 
   const goNext = useCallback(() => {
     setSpreadIndex((prev) => Math.min(maxStep, prev + 1));
@@ -236,6 +254,8 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
     renderer.toneMappingExposure = 1.06;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.style.userSelect = 'none';
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -480,10 +500,33 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       mouseTarget.y = ny;
 
       const drag = dragStateRef.current;
-      if (drag.active && drag.leafIdx >= 0) {
-        const dx = e.clientX - drag.startX;
-        drag.dragDelta = dx;
-        const dragSpan = Math.max(180, rect.width * 0.36);
+      if (!drag.active || (drag.pointerId >= 0 && e.pointerId !== drag.pointerId)) return;
+
+      const now = performance.now();
+      const dtMs = Math.max(1, now - drag.lastTime);
+      drag.velocityX = (e.clientX - drag.lastX) / dtMs; // px/ms
+      drag.lastX = e.clientX;
+      drag.lastTime = now;
+
+      const dx = e.clientX - drag.startX;
+      drag.dragDelta = dx;
+      const curSpread = spreadRef.current;
+
+      // Dynamically determine swipe direction from actual finger motion (so mobile users can swipe anywhere!)
+      if (!drag.direction && Math.abs(dx) > 6) {
+        if (dx < 0 && curSpread < maxStep) {
+          drag.direction = 'next';
+          drag.leafIdx = curSpread;
+        } else if (dx > 0 && curSpread > 0) {
+          drag.direction = 'prev';
+          drag.leafIdx = curSpread - 1;
+        }
+      }
+
+      if (drag.leafIdx >= 0 && drag.direction) {
+        const dragSpan = isSinglePageRef.current
+          ? Math.max(150, rect.width * 0.62)
+          : Math.max(180, rect.width * 0.36);
         const leaf = leaves[drag.leafIdx];
         if (leaf) {
           if (drag.direction === 'next') {
@@ -496,58 +539,84 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       const rect = renderer.domElement.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / rect.width;
-      const curSpread = spreadRef.current;
+      const now = performance.now();
 
-      if (relX >= 0.5 && curSpread < maxStep) {
-        dragStateRef.current = {
-          active: true,
-          startX: e.clientX,
-          leafIdx: curSpread,
-          direction: 'next',
-          dragDelta: 0,
-        };
-      } else if (relX < 0.5 && curSpread > 0) {
-        dragStateRef.current = {
-          active: true,
-          startX: e.clientX,
-          leafIdx: curSpread - 1,
-          direction: 'prev',
-          dragDelta: 0,
-        };
+      try {
+        renderer.domElement.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if pointer capture is unavailable
       }
+
+      dragStateRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startTime: now,
+        startRelX: relX,
+        leafIdx: -1,
+        direction: null,
+        dragDelta: 0,
+        lastX: e.clientX,
+        lastTime: now,
+        velocityX: 0,
+      };
     };
 
-    const onPointerUp = () => {
+    const finishDrag = (e: PointerEvent) => {
       const drag = dragStateRef.current;
-      if (!drag.active) return;
+      if (!drag.active || (drag.pointerId >= 0 && e.pointerId !== drag.pointerId)) return;
 
-      const isClick = Math.abs(drag.dragDelta) < 10;
-      if (drag.direction === 'next') {
-        if (isClick || drag.dragDelta < -45) {
+      try {
+        renderer.domElement.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      const isTap = Math.abs(drag.dragDelta) < 12 && performance.now() - drag.startTime < 350;
+      const swipeThreshold = Math.min(55, rect.width * 0.16);
+      const fastFlick = Math.abs(drag.velocityX) > 0.35;
+
+      if (isTap) {
+        if (drag.startRelX >= 0.5) {
+          setSpreadIndex((prev) => Math.min(maxStep, prev + 1));
+        } else {
+          setSpreadIndex((prev) => Math.max(0, prev - 1));
+        }
+      } else if (drag.direction === 'next') {
+        if (drag.dragDelta < -swipeThreshold || (fastFlick && drag.velocityX < -0.35)) {
           setSpreadIndex((prev) => Math.min(maxStep, prev + 1));
         }
       } else if (drag.direction === 'prev') {
-        if (isClick || drag.dragDelta > 45) {
+        if (drag.dragDelta > swipeThreshold || (fastFlick && drag.velocityX > 0.35)) {
           setSpreadIndex((prev) => Math.max(0, prev - 1));
         }
       }
 
       dragStateRef.current = {
         active: false,
+        pointerId: -1,
         startX: 0,
+        startTime: 0,
+        startRelX: 0.5,
         leafIdx: -1,
         direction: null,
         dragDelta: 0,
+        lastX: 0,
+        lastTime: 0,
+        velocityX: 0,
       };
     };
 
     const domEl = renderer.domElement;
     domEl.addEventListener('pointermove', onPointerMove);
     domEl.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointerup', onPointerUp);
+    domEl.addEventListener('pointerup', finishDrag);
+    domEl.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('pointerup', finishDrag);
 
     // Resize observer
     const onResize = () => {
@@ -648,7 +717,9 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       resizeObserver.disconnect();
       domEl.removeEventListener('pointermove', onPointerMove);
       domEl.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
+      domEl.removeEventListener('pointerup', finishDrag);
+      domEl.removeEventListener('pointercancel', finishDrag);
+      window.removeEventListener('pointerup', finishDrag);
 
       createdTextures.forEach((t) => t.dispose());
       roughnessMap.dispose();
@@ -684,7 +755,7 @@ export const ThreeMagazineViewer: React.FC<ThreeMagazineViewerProps> = ({
       {/* Three.js WebGL Stage */}
       <div
         ref={containerRef}
-        className="relative w-full h-full cursor-grab active:cursor-grabbing"
+        className="relative w-full h-full touch-none cursor-grab active:cursor-grabbing"
       />
 
       {/* Subtle loading pill */}

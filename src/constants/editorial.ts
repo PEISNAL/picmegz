@@ -588,13 +588,13 @@ export function createBlankBodyPage(paperStyle: PaperStyle = 'gallery-white'): M
   };
 }
 
-/** Default magazine: Solid Cover + Clean Empty-Frame White Body Pages + Matching Back Cover */
+/** Default magazine: Solid Cover (English only) + Clean Empty-Frame White Body Pages + Matching Back Cover */
 export function createDefaultMagazine(): Magazine {
   const paper = PAPER_STYLES['gallery-white'];
   const palette = COVER_PALETTES[0];
   const cover = createCoverPage(
     'LIGHT\n& FORM',
-    '光影与形式',
+    '',
     '01',
     palette,
     fontFamilyById('bodoni')
@@ -628,7 +628,7 @@ export function createDefaultMagazine(): Magazine {
   return {
     id: uid('mag'),
     title: 'LIGHT & FORM',
-    subtitle: '光影与形式',
+    subtitle: '',
     issue: '01',
     aspectRatio: '3:4',
     paperStyle: 'gallery-white',

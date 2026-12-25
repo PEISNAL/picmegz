@@ -88,7 +88,7 @@ export const NewMagazineModal: React.FC<NewMagazineModalProps> = ({
   onCreate,
 }) => {
   const [title, setTitle] = useState('AUTUMN\nNOTES');
-  const [subtitle, setSubtitle] = useState('秋日影像');
+  const [subtitle, setSubtitle] = useState('');
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('3:4');
   const [paperStyle, setPaperStyle] = useState<PaperStyle>('gallery-white');
   const [palette, setPalette] = useState<CoverPalette>(COVER_PALETTES[1]);
