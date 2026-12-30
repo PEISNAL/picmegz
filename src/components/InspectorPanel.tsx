@@ -112,12 +112,109 @@ const NumericSlider: React.FC<{
       ? Number((max * displayMultiplier).toFixed(decimals))
       : Math.round(max * displayMultiplier);
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const prevValueRef = useRef<number>(value);
+  const cancelledRef = useRef(false);
+
+  const handleFocus = () => {
+    prevValueRef.current = value;
+    cancelledRef.current = false;
+    setDraft('');
+    setIsEditing(true);
+  };
+
   const handleNumberInput = (raw: string) => {
-    const parsed = parseFloat(raw);
-    if (Number.isNaN(parsed)) return;
-    const clampedDisplay = Math.max(displayMin, Math.min(displayMax, parsed));
-    const nextVal = clampedDisplay / displayMultiplier;
+    const allowNegative = displayMin < 0;
+    let sanitized = '';
+
+    if (decimals > 0) {
+      // Allow optional leading '-', digits (max 3 integer digits), and at most one decimal point
+      let seenDot = false;
+      let intDigits = 0;
+      let fracDigits = 0;
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch === '-' && allowNegative && sanitized.length === 0) {
+          sanitized += ch;
+        } else if (ch === '.' && !seenDot) {
+          seenDot = true;
+          sanitized += ch;
+        } else if (ch >= '0' && ch <= '9') {
+          if (!seenDot) {
+            if (intDigits < 3) {
+              intDigits++;
+              sanitized += ch;
+            }
+          } else if (fracDigits < decimals) {
+            fracDigits++;
+            sanitized += ch;
+          }
+        }
+      }
+    } else {
+      // Integer input: optional leading '-' if min < 0, max 3 digits
+      let digits = 0;
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch === '-' && allowNegative && sanitized.length === 0) {
+          sanitized += ch;
+        } else if (ch >= '0' && ch <= '9' && digits < 3) {
+          digits++;
+          sanitized += ch;
+        }
+      }
+    }
+
+    setDraft(sanitized);
+
+    if (sanitized === '' || sanitized === '-' || sanitized === '.') {
+      if (value !== prevValueRef.current) {
+        onChange(prevValueRef.current);
+      }
+      return;
+    }
+
+    const parsed = parseFloat(sanitized);
+    if (Number.isNaN(parsed) || parsed < displayMin || parsed > displayMax) {
+      // Out of range: keep displaying the pre-edit value while typing
+      if (value !== prevValueRef.current) {
+        onChange(prevValueRef.current);
+      }
+      return;
+    }
+
+    const nextVal = parsed / displayMultiplier;
     onChange(decimals > 0 ? Number(nextVal.toFixed(3)) : nextVal);
+  };
+
+  const handleBlur = () => {
+    if (cancelledRef.current) {
+      cancelledRef.current = false;
+      if (value !== prevValueRef.current) {
+        onChange(prevValueRef.current);
+      }
+      setIsEditing(false);
+      setDraft('');
+      return;
+    }
+    const parsed = parseFloat(draft);
+    if (
+      draft.trim() === '' ||
+      Number.isNaN(parsed) ||
+      parsed < displayMin ||
+      parsed > displayMax
+    ) {
+      // Invalid or out-of-range on finish: snap back to pre-edit value
+      if (value !== prevValueRef.current) {
+        onChange(prevValueRef.current);
+      }
+    } else {
+      const nextVal = parsed / displayMultiplier;
+      onChange(decimals > 0 ? Number(nextVal.toFixed(3)) : nextVal);
+    }
+    setIsEditing(false);
+    setDraft('');
   };
 
   return (
@@ -126,13 +223,22 @@ const NumericSlider: React.FC<{
         <span className="text-[12px] text-[#6E6E73] whitespace-nowrap">{label}</span>
         <div className="flex items-center gap-0.5 rounded-lg bg-black/[0.045] hover:bg-black/[0.075] focus-within:bg-white focus-within:ring-1 focus-within:ring-[#1D1D1F] px-2 py-0.5 transition">
           <input
-            type="number"
-            value={displayVal}
-            min={displayMin}
-            max={displayMax}
-            step={decimals > 0 ? step * displayMultiplier : 1}
+            type="text"
+            inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+            value={isEditing ? draft : String(displayVal)}
+            placeholder={String(displayVal)}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
             onChange={(e) => handleNumberInput(e.target.value)}
-            className="w-11 bg-transparent text-right text-[12px] font-medium text-[#1D1D1F] tabular-nums outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                cancelledRef.current = true;
+                e.currentTarget.blur();
+              }
+            }}
+            className="w-11 bg-transparent text-right text-[12px] font-medium text-[#1D1D1F] placeholder:text-[#86868B]/55 tabular-nums outline-none"
           />
           {unit && <span className="text-[11px] text-[#86868B] select-none">{unit}</span>}
         </div>
